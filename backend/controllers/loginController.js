@@ -23,7 +23,8 @@ export default class LoginController {
                 return res.status(400).json({msg: "Preencha o e-mail e a senha."});
             }
 
-            if(email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+            let emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            if(email.length > 100 || !emailValido){
                 return res.status(400).json({msg: "Informe um e-mail valido com ate 100 caracteres."});
             }
 
@@ -38,7 +39,7 @@ export default class LoginController {
             }
 
             let middleware = new AuthMiddleware();
-            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email);
+            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email, usuario.perfilId);
             res.cookie("Lupus-21", token, {
                 httpOnly: true,
                 sameSite: "lax",
@@ -46,7 +47,7 @@ export default class LoginController {
                 maxAge: 10 * 60 * 60 * 1000,
                 path: "/"
             });
-            return res.status(200).json({token: token});
+            return res.status(200).json({token: token, usuario: usuario});
         }
         catch(erro){
             console.error("Erro ao realizar login:", erro.code || erro.name);

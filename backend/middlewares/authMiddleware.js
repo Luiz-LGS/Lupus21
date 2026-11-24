@@ -6,35 +6,45 @@ const segredo = "7Iw#z}Jbbflj;[E@mS|a,16RCn2.5\=1J-1AR(oHJTxQ9$UrfZ";
 
 export default class AuthMiddleware {
 
-    gerarJWT(id, nome, email) {
-        let token = jwt.sign({ id, nome, email}, segredo, {expiresIn: "10h"})
+    gerarJWT(id, nome, email, perfilId) {
+        let token = jwt.sign({ id, nome, email, perfilId}, segredo, {expiresIn: "10h"})
         return token;
 
     }
 
     async validar(req, res, next) {
-        next();
-        // let token = req.cookies["Lupus-21"];
-        // //token precisa existir nas cookies da requisição!
-        // if (token) {
-        //     //verifica se o token é valido
-        //     let payload = jwt.verify(token, segredo);
-        //     let idUsuario = payload.id;
-        //     let repo = new UsuarioRepository;
-        //     //utilizando o id do usuario que veio no token, vamos verificar se ele existe no banco de dados
-        //     let usuarioEncontrado = await repo.obterPorId(idUsuario);
-        //     if (usuarioEncontrado) {
-        //         req.usuario = usuarioEncontrado;
-        //         next();
-        //     }
-        //     else {
-        //         return res.status(404).json({ msg: "Token Invalido " });
-        //     }
-            
-        // }
-        // else {
-        //     return res.status(401).json({ msg: "Token Inexistente " });
-        // }
+        let token = req.cookies && req.cookies["Lupus-21"];
+        if (!token) {
+            return res.status(401).json({msg: "Faca login para continuar."});
+        }
+
+        let payload;
+        try {
+            payload = jwt.verify(token, segredo);
+        } catch {
+            return res.status(401).json({msg: "Sessao invalida ou expirada. Faca login novamente."});
+        }
+
+        try {
+            let repo = new UsuarioRepository();
+            let usuario = await repo.obterPorId(payload.id);
+            if (!usuario) {
+                return res.status(401).json({msg: "Usuario nao encontrado. Faca login novamente."});
+            }
+            // Consulta o perfil atual no banco, mesmo se ele mudou depois do login.
+            req.usuario = usuario;
+            return next();
+        } catch (erro) {
+            console.error("Erro ao validar sessao:", erro.code || erro.name);
+            return res.status(500).json({msg: "Erro interno no servidor."});
+        }
+    }
+
+    validarAdmin(req, res, next) {
+        if (!req.usuario || req.usuario.perfilId !== 2) {
+            return res.status(403).json({msg: "Acesso permitido somente para administradores."});
+        }
+        return next();
     }
 
 }

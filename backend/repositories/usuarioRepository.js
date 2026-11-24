@@ -12,7 +12,9 @@ export default class UsuarioRepository {
 
     async listar(){
 
-        let sql = "select * from tb_usuario";
+        let sql = `select u.*, p.per_descricao
+                   from tb_usuario u
+                   inner join tb_perfil p on p.per_id = u.per_id`;
 
         let rows = await this.#banco.ExecutaComando(sql);
 
@@ -29,7 +31,7 @@ export default class UsuarioRepository {
     }
 
     async cadastrar(entidade){
-        let sql = "insert into tb_usuario (usu_nome, usu_email, usu_senha) values (?,?,?)";
+        let sql = "insert into tb_usuario (usu_nome, usu_email, usu_senha, per_id) values (?,?,?,1)";
 
         let valores = [entidade.nome, entidade.email, entidade.senha];
 
@@ -47,12 +49,23 @@ export default class UsuarioRepository {
 
     async obterPorEmailSenha(email, senha){
 
-        if (typeof email !== 'string' || typeof senha !== 'string' || senha.length > 200) return null;
+        if (typeof email !== 'string' || typeof senha !== 'string' || senha.length > 200) {
+            return null;
+        }
         let usuario = await this.obterPorEmail(email.trim().toLowerCase());
-        if (!usuario || !await conferirSenha(senha, usuario.senha)) return null;
+        if (!usuario) {
+            return null;
+        }
+        let senhaCorreta = await conferirSenha(senha, usuario.senha);
+        if (!senhaCorreta) {
+            return null;
+        }
+        // Atualiza contas antigas que ainda possuem senha sem hash.
         if (!usuario.senha.startsWith('scrypt:')) {
             let hash = await gerarHash(senha);
-            await this.#banco.ExecutaComandoNonQuery('update tb_usuario set usu_senha = ? where usu_id = ?', [hash, usuario.id]);
+            let sql = 'update tb_usuario set usu_senha = ? where usu_id = ?';
+            let valores = [hash, usuario.id];
+            await this.#banco.ExecutaComandoNonQuery(sql, valores);
             usuario.senha = hash;
         }
         return usuario;
@@ -60,13 +73,24 @@ export default class UsuarioRepository {
     }
 
     async obterPorEmail(email) {
-        let rows = await this.#banco.ExecutaComando('select * from tb_usuario where lower(usu_email) = ? limit 1', [email]);
-        return rows.length ? UsuarioEntity.toMap(rows[0]) : null;
+        let sql = `select u.*, p.per_descricao
+                   from tb_usuario u
+                   inner join tb_perfil p on p.per_id = u.per_id
+                   where lower(u.usu_email) = ? limit 1`;
+        let valores = [email];
+        let rows = await this.#banco.ExecutaComando(sql, valores);
+        if (rows.length > 0) {
+            return UsuarioEntity.toMap(rows[0]);
+        }
+        return null;
     }
 
     async obterPorId(id){
 
-        let sql = "select * from tb_usuario where usu_id = ?";
+        let sql = `select u.*, p.per_descricao
+                   from tb_usuario u
+                   inner join tb_perfil p on p.per_id = u.per_id
+                   where u.usu_id = ?`;
 
         let valores = [id];
 
