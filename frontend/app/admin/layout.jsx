@@ -1,4 +1,6 @@
 import Link from "next/link"
+import { FaDoorOpen } from "react-icons/fa";
+import { FaHouse, FaUserGroup } from "react-icons/fa6";
 
 
 export default function layoutadmin({ children }) {
@@ -6,21 +8,22 @@ export default function layoutadmin({ children }) {
         <div>
             <div id="wrapper">
 
-                <ul className="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+                <ul className="navbar-nav bg-gradient-dark sidebar sidebar-dark accordion" id="accordionSidebar">
 
-                    <a className="sidebar-brand d-flex align-items-center justify-content-center" href="index.html">
-                        <div className="sidebar-brand-icon rotate-n-15">
-                            <i className="fas fa-laugh-wink"></i>
+                    <a className="sidebar-brand bg-dark d-flex align-items-center justify-content-center" href="index.html">
+                        <div className="" >
+                            <img src="/img/logo.png" alt="logoLupus" width={20} />
                         </div>
-                        <div className="sidebar-brand-text mx-3">PFS <sup>2</sup></div>
+                        <div className="mx-3">Lupus21</div>
                     </a>
 
                     <hr className="sidebar-divider my-0" />
 
                     <li className="nav-item active">
                         <Link className="nav-link" href="/admin">
-                            <i className="fas fa-home"></i>
-                            <span>Início</span></Link>
+                            <FaHouse />
+                            <span className="ml-2">Início</span>
+                        </Link>
                     </li>
 
                     <hr className="sidebar-divider" />
@@ -30,14 +33,16 @@ export default function layoutadmin({ children }) {
                     </div>
                     <li className="nav-item">
                         <Link className="nav-link" href="/admin/usuarios">
-                            <i className="fas fa-user"></i>
-                            <span>Usuários</span></Link>
+                            <FaUserGroup />
+                            <span className="ml-2">Usuários</span>
+                        </Link>
                     </li>
 
                     <li className="nav-item">
-                        <Link className="nav-link" href="#">
-                            <i className="fas fa-home"></i>
-                            <span>Salas</span></Link>
+                        <Link className="nav-link" href="/admin/salas">
+                            <FaDoorOpen />
+                            <span className="ml-2">Salas</span>
+                        </Link>
                     </li>
 
                 </ul>
@@ -90,16 +95,6 @@ export default function layoutadmin({ children }) {
 
 
                     </div>
-
-
-
-                    <footer className="sticky-footer bg-white">
-                        <div className="container my-auto">
-                            <div className="copyright text-center my-auto">
-                                <span>Copyright &copy; Your Website 2021</span>
-                            </div>
-                        </div>
-                    </footer>
 
 
                 </div>
