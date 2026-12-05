@@ -1,0 +1,729 @@
+/* ==========================================================================
+   Lupus21 — tema escuro (grafite + vermelho #F12C35)
+
+   Sobrescreve as cores do SB Admin 2 / Bootstrap 4 SEM mexer nos arquivos
+   de public/template. Precisa ser importado depois do sb-admin-2.min.css.
+
+   Seções:
+   1. Variáveis e base
+   2. Tipografia e links
+   3. Botões
+   4. Cards, tabelas, badges e listas
+   5. Formulários
+   6. Dropdown e modal
+   7. Barra lateral (sidebar)
+   8. Barra superior (topbar) e botão "voltar ao topo"
+   9. Componentes das páginas do admin
+   ========================================================================== */
+
+
+/* 1. Variáveis e base ------------------------------------------------------ */
+:root {
+  --lp-bg: #0b0b0e;
+  --lp-surface: #15151b;
+  --lp-surface-2: #1c1c24;
+  --lp-surface-3: #262631;
+  --lp-border: #2b2b36;
+
+  --lp-text: #ececf1;
+  --lp-muted: #a0a0b0;
+  --lp-faint: #70707f;
+
+  --lp-red: #08be82;
+  --lp-red-hover: #20d9a1;
+  --lp-red-soft: rgba(44, 241, 175, 0.14);
+  --lp-red-line: rgba(44, 241, 166, 0.35);
+  --lp-green: #35b55b;
+}
+
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--lp-surface-3) var(--lp-bg);
+}
+
+body {
+  background-color: var(--lp-bg);
+  color: var(--lp-text);
+}
+
+::selection {
+  background: var(--lp-red);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lp-red);
+  outline-offset: 2px;
+}
+
+#wrapper #content-wrapper {
+  min-height: 100vh;
+  background-color: var(--lp-bg);
+  background-image: radial-gradient(60rem 26rem at 90% -8%, rgba(44, 241, 175, 0.09), transparent 65%);
+  background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* 2. Tipografia e links ---------------------------------------------------- */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--lp-text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+a {
+  color: var(--lp-red);
+}
+
+a:hover {
+  color: #63ffc3;
+}
+
+hr {
+  border-top-color: var(--lp-border);
+}
+
+.text-muted {
+  color: var(--lp-muted) !important;
+}
+
+.lp-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.lp-page-title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.lp-page-sub {
+  margin: 0.35rem 0 0;
+  color: var(--lp-muted);
+}
+
+
+/* 3. Botões ---------------------------------------------------------------- */
+.btn {
+  border-radius: 0.5rem;
+  font-weight: 600;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary {
+  background-color: var(--lp-red);
+  border-color: var(--lp-red);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: var(--lp-red-hover);
+  border-color: var(--lp-red-hover);
+  color: #fff;
+}
+
+.btn-primary:focus,
+.btn-primary.focus {
+  background-color: var(--lp-red-hover);
+  border-color: var(--lp-red-hover);
+  box-shadow: 0 0 0 0.2rem rgba(44, 241, 198, 0.35);
+}
+
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:not(:disabled):not(.disabled).active,
+.show > .btn-primary.dropdown-toggle {
+  background-color: #18b883;
+  border-color: #18b888;
+  box-shadow: 0 0 0 0.2rem rgba(44, 241, 198, 0.35);
+}
+
+.btn-secondary {
+  background-color: var(--lp-surface-3);
+  border-color: var(--lp-border);
+  color: var(--lp-text);
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus {
+  background-color: #32323f;
+  border-color: #3a3a48;
+  color: #fff;
+  box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.08);
+}
+
+.btn-secondary:not(:disabled):not(.disabled):active,
+.show > .btn-secondary.dropdown-toggle {
+  background-color: #3a3a48;
+  border-color: #3a3a48;
+  color: #fff;
+}
+
+/* Perigo = contorno vermelho, para não competir com o botão principal */
+.btn-danger {
+  background-color: transparent;
+  border-color: #be0835;
+  color: #ff7d84;
+}
+
+.btn-danger:hover,
+.btn-danger:focus {
+  background-color: rgba(241, 44, 53, 0.2);
+  border-color: #be0835;
+  color: #ff9ca1;
+  box-shadow: 0 0 0 0.2rem rgba(241, 44, 53, 0.2);
+}
+
+.btn-danger:not(:disabled):not(.disabled):active {
+  background-color: rgba(241, 44, 53, 0.25);
+  border-color: #be0835;
+  color: #fff;
+}
+
+.btn-outline-light {
+  border-color: var(--lp-border);
+  color: var(--lp-text);
+}
+
+.btn-outline-light:hover {
+  background-color: var(--lp-surface-3);
+  border-color: #3a3a48;
+  color: #fff;
+}
+
+
+/* 4. Cards, tabelas, badges e listas --------------------------------------- */
+.card {
+  overflow: hidden;
+  background-color: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: 0.75rem;
+  color: var(--lp-text);
+}
+
+.card-header {
+  background-color: transparent;
+  border-bottom: 1px solid var(--lp-border);
+  color: var(--lp-text);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding: 0.9rem 1.25rem;
+}
+
+.card-body {
+  color: var(--lp-text);
+}
+
+.lp-table {
+  margin: 0;
+  color: var(--lp-text);
+}
+
+.lp-table thead th {
+  padding: 0.85rem 1.25rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--lp-border);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: var(--lp-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.lp-table td {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--lp-border);
+  vertical-align: middle;
+}
+
+.lp-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.table-hover.lp-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+  color: var(--lp-text);
+}
+
+.lp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lp-badge-admin {
+  background-color: var(--lp-red-soft);
+  border-color: var(--lp-red-line);
+  color: #81ffcb;
+}
+
+.lp-badge-user {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--lp-border);
+  color: var(--lp-muted);
+}
+
+.list-group-item {
+  background-color: transparent;
+  border-color: var(--lp-border);
+  color: var(--lp-text);
+}
+
+a.list-group-item-action:hover,
+a.list-group-item-action:focus {
+  background-color: var(--lp-surface-2);
+  color: #fff;
+}
+
+
+/* 5. Formulários ----------------------------------------------------------- */
+label {
+  color: var(--lp-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form-control {
+  height: auto;
+  padding: 0.7rem 0.9rem;
+  background-color: var(--lp-surface-2);
+  border: 1px solid var(--lp-border);
+  border-radius: 0.5rem;
+  color: var(--lp-text);
+}
+
+.form-control::placeholder {
+  color: var(--lp-faint);
+}
+
+.form-control:focus {
+  background-color: var(--lp-surface-2);
+  border-color: var(--lp-red);
+  box-shadow: 0 0 0 0.2rem rgba(241, 44, 53, 0.18);
+  color: var(--lp-text);
+}
+
+.input-group-text {
+  background-color: var(--lp-surface-3);
+  border: 1px solid var(--lp-border);
+  color: var(--lp-muted);
+}
+
+.input-group > .form-control:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.input-group > .input-group-prepend > .input-group-text {
+  border-top-left-radius: 0.5rem;
+  border-bottom-left-radius: 0.5rem;
+}
+
+.input-group > .input-group-append > .btn {
+  border-top-right-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+}
+
+/* Evita o fundo branco do preenchimento automático do Chrome */
+input:-webkit-autofill,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--lp-text);
+  box-shadow: 0 0 0 1000px var(--lp-surface-2) inset;
+  caret-color: var(--lp-text);
+}
+
+
+/* 6. Dropdown e modal ------------------------------------------------------ */
+.dropdown-menu {
+  padding: 0.4rem;
+  background-color: var(--lp-surface-2);
+  border: 1px solid var(--lp-border);
+  border-radius: 0.65rem;
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.55);
+  color: var(--lp-text);
+}
+
+.dropdown-item {
+  border-radius: 0.4rem;
+  color: var(--lp-text);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--lp-surface-3);
+  color: #fff;
+}
+
+.dropdown-divider {
+  border-top-color: var(--lp-border);
+}
+
+.modal-content {
+  background-color: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: 0.8rem;
+  color: var(--lp-text);
+  box-shadow: 0 2rem 4rem rgba(0, 0, 0, 0.6);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--lp-border);
+}
+
+.modal-backdrop.show {
+  opacity: 0.72;
+}
+
+.close {
+  color: #fff;
+  text-shadow: none;
+}
+
+.close:hover {
+  color: #fff;
+}
+
+
+/* 7. Barra lateral --------------------------------------------------------- */
+.sidebar.bg-gradient-dark {
+  background-color: #0e0e12;
+  background-image: linear-gradient(180deg, #14141a 0%, #0a0a0d 100%);
+  border-right: 1px solid var(--lp-border);
+}
+
+.sidebar .sidebar-brand {
+  justify-content: center;
+  height: 4.375rem;
+  gap: 0.65rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--lp-border);
+}
+
+/* A linha de baixo da marca já separa o menu; só falta um respiro antes do primeiro item */
+.sidebar > li:first-child {
+  margin-bottom: 0.75rem;
+}
+
+.lp-brand-logo {
+  width: 1.75rem;
+  height: auto;
+}
+
+.lp-brand-text {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.lp-brand-text span {
+  color: var(--lp-red);
+}
+
+.sidebar hr.sidebar-divider {
+  margin: 0.5rem 1rem 1rem;
+}
+
+.sidebar .sidebar-heading {
+  margin-bottom: 0.25rem;
+  color: var(--lp-faint);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none !important;
+}
+
+.sidebar-dark .nav-item .nav-link {
+  color: #a8a8b8;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.sidebar-dark .nav-item .nav-link:hover,
+.sidebar-dark .nav-item .nav-link:focus {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #fff;
+}
+
+.sidebar-dark .nav-item.active .nav-link {
+  background-image: linear-gradient(90deg, rgba(44, 241, 182, 0.2), rgba(241, 44, 53, 0) 90%);
+  box-shadow: inset 3px 0 0 var(--lp-red);
+  color: #fff;
+}
+
+.sidebar-dark .nav-item.active .nav-link .lp-nav-icon {
+  color: var(--lp-red);
+}
+
+/* Barra recolhida (celular, ou depois de clicar em recolher): ícone em cima, nome embaixo */
+.lp-nav-icon {
+  margin-bottom: 0.35rem;
+  font-size: 1.15rem;
+}
+
+@media (min-width: 768px) {
+  .sidebar:not(.toggled) .lp-nav-icon {
+    margin: 0 0.8rem 0 0;
+    font-size: 1rem;
+  }
+
+  .sidebar:not(.toggled) .sidebar-brand {
+    justify-content: flex-start;
+    padding-left: 1.25rem;
+  }
+}
+
+.sidebar.toggled .sidebar-brand {
+  justify-content: center;
+}
+
+.lp-sidebar-foot {
+  margin-top: auto;
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.lp-collapse-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--lp-border);
+  border-radius: 50%;
+  background-color: var(--lp-surface-2);
+  color: var(--lp-muted);
+  transition: background-color 0.15s, color 0.15s, transform 0.2s;
+}
+
+.lp-collapse-btn:hover {
+  background-color: var(--lp-red);
+  border-color: var(--lp-red);
+  color: #fff;
+}
+
+.sidebar.toggled .lp-collapse-btn {
+  transform: rotate(180deg);
+}
+
+
+/* 8. Barra superior e botão "voltar ao topo" ------------------------------- */
+.topbar.navbar {
+  height: 4.375rem;
+  padding: 0 1.25rem;
+  background-color: rgba(16, 16, 21, 0.92);
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-topbar-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--lp-muted);
+}
+
+.lp-topbar-toggle:hover {
+  background-color: var(--lp-surface-3);
+  color: #fff;
+}
+
+.topbar .topbar-divider {
+  border-right-color: var(--lp-border);
+}
+
+.topbar.navbar-dark .navbar-nav .nav-item .nav-link {
+  color: var(--lp-muted);
+}
+
+.topbar.navbar-dark .navbar-nav .nav-item .nav-link:hover {
+  color: #fff;
+}
+
+/* O template desenhava a setinha com a fonte do FontAwesome 5; aqui usamos o ícone do React */
+.topbar .nav-item.dropdown .dropdown-toggle::after {
+  display: none;
+}
+
+.topbar .img-profile {
+  object-fit: cover;
+  border: 2px solid var(--lp-border);
+  transition: border-color 0.15s;
+}
+
+.topbar .nav-link:hover .img-profile,
+.topbar .nav-item.show .img-profile {
+  border-color: var(--lp-red);
+}
+
+.lp-caret {
+  font-size: 0.7rem;
+}
+
+.lp-to-top {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1030;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--lp-border);
+  border-radius: 50%;
+  background-color: var(--lp-surface-2);
+  color: var(--lp-text);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.5rem);
+  transition: opacity 0.2s, transform 0.2s, background-color 0.15s;
+}
+
+.lp-to-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.lp-to-top:hover {
+  background-color: var(--lp-red);
+  border-color: var(--lp-red);
+  color: #fff;
+}
+
+
+/* 9. Componentes das páginas do admin -------------------------------------- */
+.lp-main {
+  padding-bottom: 3rem;
+}
+
+.lp-stat {
+  display: flex;
+  flex-direction: row; /* o .card do Bootstrap usa coluna */
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.2rem 1.25rem;
+}
+
+.lp-stat-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 1px solid var(--lp-red-line);
+  border-radius: 0.6rem;
+  background-color: var(--lp-red-soft);
+  color: var(--lp-red);
+  font-size: 1.1rem;
+}
+
+.lp-stat-label {
+  color: var(--lp-muted);
+  font-size: 0.85rem;
+}
+
+.lp-stat-value {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.lp-rules {
+  margin: 0;
+}
+
+.lp-rules > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-rules > div:last-child {
+  border-bottom: 0;
+}
+
+.lp-rules dt {
+  color: var(--lp-muted);
+  font-weight: 500;
+}
+
+.lp-rules dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.lp-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.lp-shortcut-icon {
+  width: 1.25rem;
+  color: var(--lp-red);
+}
+
+.lp-shortcut-arrow {
+  margin-left: auto;
+  color: var(--lp-faint);
+  font-size: 0.8rem;
+}
+
+.lp-empty {
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+}
+
+.lp-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: 0 auto 1.1rem;
+  border: 1px dashed #3a3a48;
+  border-radius: 50%;
+  background-color: var(--lp-surface-2);
+  color: var(--lp-faint);
+  font-size: 1.5rem;
+}
+
+.lp-empty h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.5rem;
+}
+
+.lp-empty p {
+  max-width: 26rem;
+  margin: 0 auto;
+  color: var(--lp-muted);
+}

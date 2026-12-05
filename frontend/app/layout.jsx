@@ -5,8 +5,13 @@ const geist = Geist({
   subsets: ['latin']
 });
 
+// Fonte de destaque (títulos, números e marca), no estilo de placar de cassino
+
+
 import "../public/template/css/sb-admin-2.min.css";
-import "../public/template/css/fontawesome-free/css/all.min.css";
+import "./fontawesome";
+// O tema precisa vir DEPOIS do sb-admin-2 para conseguir sobrescrever as cores dele
+import "./lupus-theme.css";
 
 export const metadata = {
   title: "Lupus 21",
@@ -15,13 +20,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" >
+    <html lang="pt-BR" >
       <head>
         <script src="/template/js/jquery.min.js" ></script>
         <script src="/template/js/bootstrap.bundle.min.js"></script>
-        <script src="/template/js/sb-admin-2.min.js"></script>
       </head>
-      <body className={geist.className}>
+      <body className={`${geist.className}`}>
         {children}
       </body>
     </html>

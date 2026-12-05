@@ -76,10 +76,10 @@ Plataforma multiplayer de **Blackjack (21)** desenvolvida como trabalho da FIPP/
 **Responsável:** _A definir_
 
 - [x] Inicializar o frontend Next.js/React com App Router.
-- [ ] Substituir a página inicial padrão do Next.js pela página institucional do FIPP21.
-- [ ] Criar a página institucional do FIPP21.
+- [x] Substituir a página inicial padrão do Next.js pela página institucional do FIPP21.
+- [x] Criar a página institucional do FIPP21.
 - [ ] Criar a página de cadastro.
-- [ ] Criar a página de login.
+- [x] Criar a página de login.
 - [ ] Integrar cadastro e login com a API.
 
 ## 7. Frontend — Área restrita e jogo
