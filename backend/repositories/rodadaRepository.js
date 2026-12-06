@@ -28,7 +28,27 @@ export default class RodadaRepository {
         return await this.#banco.ExecutaComandoNonQuery(sql, [id]);
     }
 
-    // Todos os saldos e resultados sao gravados juntos: uma falha desfaz o pagamento.
+    // Quando o jogador estoura, a perda e gravada no mesmo momento.
+    // O turno e o saldo ficam na mesma transacao, sem descontar duas vezes.
+    async registrarEstouro(id, turnoId, parId, soma, aposta) {
+        return this.#banco.ExecutaTransacao(async conexao => {
+            const [rodadas] = await conexao.query('select rod_dtfim from tb_rodada where rod_id = ? for update', [id]);
+            if (!rodadas.length || rodadas[0].rod_dtfim !== null) {
+                throw new Error('Rodada ja encerrada ou inexistente.');
+            }
+            const [turnos] = await conexao.query('select tur_status from tb_turno where tur_id = ? and rod_id = ? and par_id = ? for update', [turnoId, id, parId]);
+            if (!turnos.length) throw new Error('Turno nao encontrado.');
+            if (turnos[0].tur_status === 'Estourou') return false;
+            if (turnos[0].tur_status !== 'Jogando') throw new Error('Turno ja encerrado.');
+            const [saldo] = await conexao.query('update tb_participante set par_saldo = par_saldo - ? where par_id = ? and par_saldo >= ?', [aposta, parId, aposta]);
+            if (saldo.affectedRows !== 1) throw new Error('Saldo insuficiente para liquidar estouro.');
+            const [turno] = await conexao.query("update tb_turno set tur_somacartas = ?, tur_status = 'Estourou' where tur_id = ?", [soma, turnoId]);
+            if (turno.affectedRows !== 1) throw new Error('Nao foi possivel atualizar o turno.');
+            return true;
+        });
+    }
+
+    // Os demais saldos e resultados sao gravados juntos no fim da rodada.
     async liquidar(id, pagamentos, turnoDealerId, somaDealer, statusDealer) {
         return this.#banco.ExecutaTransacao(async conexao => {
             const [rodadas] = await conexao.query('select rod_dtfim from tb_rodada where rod_id = ? for update', [id]);
@@ -36,7 +56,17 @@ export default class RodadaRepository {
                 throw new Error('Rodada ja encerrada ou inexistente.');
             }
             for (const p of pagamentos) {
-                await conexao.query('update tb_participante set par_saldo = par_saldo + ? where par_id = ?', [p.variacao, p.parId]);
+                const [turnos] = await conexao.query('select tur_status from tb_turno where tur_id = ? and rod_id = ? and par_id = ? for update', [p.turnoId, id, p.parId]);
+                if (!turnos.length) throw new Error('Turno nao encontrado.');
+                // Estouro ja foi debitado em registrarEstouro.
+                if (turnos[0].tur_status === 'Estourou') {
+                    if (p.status !== 'Estourou') throw new Error('Resultado de estouro inconsistente.');
+                    continue;
+                }
+                if (p.variacao !== 0) {
+                    const [saldo] = await conexao.query('update tb_participante set par_saldo = par_saldo + ? where par_id = ? and par_saldo + ? >= 0', [p.variacao, p.parId, p.variacao]);
+                    if (saldo.affectedRows !== 1) throw new Error('Nao foi possivel liquidar saldo.');
+                }
                 await conexao.query('update tb_turno set tur_somacartas = ?, tur_status = ? where tur_id = ?', [p.soma, p.status, p.turnoId]);
             }
             await conexao.query('update tb_turno set tur_somacartas = ?, tur_status = ? where tur_id = ?', [somaDealer, statusDealer, turnoDealerId]);
@@ -52,8 +82,8 @@ export default class RodadaRepository {
     }
 
     // Se o servidor caiu no meio de uma rodada, ela ficaria "aberta" para sempre no banco.
-    // Ao ligar o servidor fechamos as rodadas pendentes (nenhum saldo foi mexido nelas,
-    // pois o saldo so e atualizado na resolucao da rodada).
+    // Ao ligar o servidor fechamos as rodadas pendentes. Os estouros ja debitados
+    // permanecem; as demais apostas nao foram descontadas.
     async encerrarPendentes() {
         let sql = "update tb_rodada set rod_dtfim = now() where rod_dtfim is null";
         return await this.#banco.ExecutaComandoNonQuery(sql);

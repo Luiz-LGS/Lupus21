@@ -42,7 +42,7 @@ function lerCookie(cabecalho, nome) {
 // Executa a acao e responde pelo callback do cliente. Erros do jogo ("nao e a sua vez") vao
 // como mensagem; erros inesperados viram uma mensagem generica (detalhe so no log).
 function executar(ack, acao) {
-    Promise.resolve().then(acao).then(
+    return Promise.resolve().then(acao).then(
         (dados) => { if (typeof ack === 'function') ack({ ok: true, dados }); },
         (erro) => {
             if (!(erro instanceof ErroMesa)) console.error('[socket] erro inesperado:', erro);
@@ -57,7 +57,23 @@ export default function socketInit(io) {
 
     // Tudo que a mesa quer transmitir vira um "emit" para o canal da sala.
     mesaService.definirEmissor((salaId, evento, dados) => {
-        io.to(`sala:${salaId}`).emit(evento, dados);
+        const canal = `sala:${salaId}`;
+        for (const id of io.sockets.adapter.rooms.get(canal) ?? []) {
+            const socket = io.sockets.sockets.get(id);
+            if (!socket) continue;
+            if (!AuthMiddleware.lerToken(socket.data.token)) {
+                socket.disconnect(true);
+                continue;
+            }
+            const participante = dados.assentos.some(a => a.usuarioId === socket.data.usuario.id && !a.saiu);
+            if (!participante) {
+                socket.data.salaId = null;
+                socket.leave(canal);
+                socket.emit('mesa:expulso', { msg: 'Voce nao participa mais desta sala.' });
+                continue;
+            }
+            socket.emit(evento, dados);
+        }
     });
 
     const repoUsuario = new UsuarioRepository();
@@ -71,6 +87,7 @@ export default function socketInit(io) {
             let usuario = await repoUsuario.obterPorId(payload.id);
             if (!usuario) return next(new Error('nao autenticado'));
             socket.data.usuario = usuario;
+            socket.data.token = token;
             next();
         } catch (erro) {
             console.error('[socket] erro na autenticacao:', erro.code || erro.name);
@@ -80,6 +97,18 @@ export default function socketInit(io) {
 
     io.on('connection', (socket) => {
         const usuario = socket.data.usuario;
+        let fila = Promise.resolve();
+
+        // Serializa os eventos da mesma conexao e valida a sessao a cada acao.
+        function executarNaFila(dados, ack, acao) {
+            if (typeof dados === 'function') ack = dados;
+            fila = fila.then(() => executar(ack, async () => {
+                if (!socket.connected || !AuthMiddleware.lerToken(socket.data.token)) {
+                    throw new ErroMesa('Sessao invalida ou expirada.');
+                }
+                return acao();
+            }));
+        }
 
         // Sai do canal da mesa e avisa o motor (ex.: o jogador trocou de pagina ou fechou a aba).
         async function fecharMesa() {
@@ -90,42 +119,52 @@ export default function socketInit(io) {
             await mesaService.desconectar(salaId, usuario.id);
         }
 
-        socket.on('mesa:entrar', (dados, ack) => executar(ack, async () => {
+        socket.on('mesa:entrar', (dados, ack) => executarNaFila(dados, ack, async () => {
             const salaId = Number(dados?.salaId);
             if (socket.data.salaId === salaId) {
-                return mesaService.estadoDa(salaId);        // ja esta nessa mesa: so reenvia a foto
+                const estado = mesaService.estadoDa(salaId);
+                if (!estado?.assentos.some(a => a.usuarioId === usuario.id && !a.saiu)) {
+                    await fecharMesa();
+                    throw new ErroMesa('Voce nao e participante desta sala.');
+                }
+                return estado;
             }
             if (socket.data.salaId) {
                 await fecharMesa();                         // estava em outra mesa
             }
-            // entra no canal ANTES de chamar o motor para nao perder nenhuma transmissao
+            // Primeiro confere a participacao; so depois entra no canal.
+            await mesaService.conectar(salaId, usuario);
+            socket.data.salaId = salaId;
             try {
-                const estado = await mesaService.conectar(salaId, usuario);
+                if (!socket.connected) throw new ErroMesa('Conexao encerrada.');
                 await socket.join(`sala:${salaId}`);
-                socket.data.salaId = salaId;
+                const estado = mesaService.estadoDa(salaId);
+                if (!estado?.assentos.some(a => a.usuarioId === usuario.id && !a.saiu)) {
+                    throw new ErroMesa('Voce nao e participante desta sala.');
+                }
                 return estado;
             } catch (erro) {
-                socket.leave(`sala:${salaId}`);
+                await fecharMesa();
                 throw erro;
             }
         }));
 
-        socket.on('mesa:apostar', (dados, ack) => executar(ack, async () => {
-            await mesaService.apostar(socket.data.salaId, usuario.id, Number(dados?.valor));
+        socket.on('mesa:apostar', (dados, ack) => executarNaFila(dados, ack, async () => {
+            await mesaService.apostar(socket.data.salaId, usuario.id, Number(dados?.valor), dados?.rodada);
         }));
 
-        socket.on('mesa:pedir', (dados, ack) => executar(ack, async () => {
-            await mesaService.pedir(socket.data.salaId, usuario.id);
+        socket.on('mesa:pedir', (dados, ack) => executarNaFila(dados, ack, async () => {
+            await mesaService.pedir(socket.data.salaId, usuario.id, dados?.rodada);
         }));
 
-        socket.on('mesa:parar', (dados, ack) => executar(ack, async () => {
-            await mesaService.parar(socket.data.salaId, usuario.id);
+        socket.on('mesa:parar', (dados, ack) => executarNaFila(dados, ack, async () => {
+            await mesaService.parar(socket.data.salaId, usuario.id, dados?.rodada);
         }));
 
-        socket.on('mesa:sair', (dados, ack) => executar(ack, fecharMesa));
+        socket.on('mesa:sair', (dados, ack) => executarNaFila(dados, ack, fecharMesa));
 
         socket.on('disconnect', () => {
-            fecharMesa().catch((erro) => console.error('[socket] erro ao desconectar:', erro));
+            fila.then(fecharMesa).catch((erro) => console.error('[socket] erro ao desconectar:', erro));
         });
     });
 }

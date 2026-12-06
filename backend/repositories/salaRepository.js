@@ -12,11 +12,17 @@ export default class SalaRepository {
     }
 
     // Grava a sala. O id gerado volta dentro da propria entidade (padrao do professor).
-    async cadastrar(entidade) {
+    async cadastrar(entidade, conexao = null) {
         let sql = "insert into tb_sala (sal_nome, usu_id) values (?,?)";
         let valores = [entidade.nome, entidade.usuario.id];
 
-        let idGerado = await this.#banco.ExecutaComandoLastInserted(sql, valores);
+        let idGerado;
+        if (conexao) {
+            let [resultado] = await conexao.query(sql, valores);
+            idGerado = resultado.insertId;
+        } else {
+            idGerado = await this.#banco.ExecutaComandoLastInserted(sql, valores);
+        }
         if (idGerado) {
             entidade.id = idGerado;
             entidade.codigo = String(idGerado);

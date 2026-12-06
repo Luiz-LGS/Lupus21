@@ -43,18 +43,27 @@ server.use("/sala", SalaRouter);
 // o Socket.IO se pendura nele. Antes era server.listen(5000) direto no Express.
 const httpServer = http.createServer(server);
 const io = new Server(httpServer, {
-    cors: { origin: config.frontUrl, credentials: true }
+    cors: { origin: config.frontUrl, credentials: true },
+    allowRequest: (req, callback) => {
+        const origin = req.headers.origin;
+        callback(null, !origin || origin === config.frontUrl);
+    }
 });
 socketInit(io);
 
-httpServer.listen(config.porta, async function(){
-    console.log(`servidor Funcionando na porta ${config.porta}`);
+async function iniciar(){
     try {
-        // rodadas que ficaram abertas por causa de uma queda do servidor sao fechadas
-        await new RodadaRepository().encerrarPendentes();
+        // O servidor so recebe jogadores depois da recuperacao das rodadas pendentes.
         await verificarBanco();
+        await new RodadaRepository().encerrarPendentes();
+        httpServer.listen(config.porta, function(){
+            console.log(`servidor Funcionando na porta ${config.porta}`);
+        });
     } catch (erro) {
         console.error('[banco] Nao foi possivel conectar/consultar o banco:', erro.code || erro.message);
         console.error('[banco] Confira DB_HOST, DB_NOME, DB_USUARIO e DB_SENHA no arquivo backend/.env');
+        process.exit(1);
     }
-});
+}
+
+iniciar();

@@ -111,7 +111,7 @@ export class MesaService {
                 this.#log(mesa, `${assento.nome} saiu da mesa.`);
             }
             if (mesa.online.size === 0) {
-                await this.#abandonar(mesa);
+                await this.#comFalhaGrave(mesa, () => this.#abandonar(mesa));
                 return;
             }
             this.#transmitir(mesa);
@@ -122,11 +122,12 @@ export class MesaService {
     }
 
     // Evento "mesa:apostar"
-    async apostar(salaId, usuarioId, valor) {
+    async apostar(salaId, usuarioId, valor, numeroRodada = undefined) {
         const mesa = this.#mesaAtiva(salaId);
         return this.#serializar(mesa, async () => {
+            this.#validarRodada(mesa, numeroRodada);
             const assento = mesa.assentos.get(usuarioId);
-            if (!assento) {
+            if (!assento || !mesa.online.has(usuarioId)) {
                 throw new ErroMesa('Voce nao esta nesta sala.');
             }
             if (mesa.fase !== 'apostando') {
@@ -151,7 +152,9 @@ export class MesaService {
             }
 
             const aposta = new ApostaEntity(0, valor, new ParticipanteEntity(assento.parId), new RodadaEntity(rodada.id));
-            await this.#repos.aposta.cadastrar(aposta);
+            if (!await this.#repos.aposta.cadastrar(aposta)) {
+                throw new Error('Nao foi possivel cadastrar a aposta.');
+            }
 
             rodada.jogadores.set(usuarioId, {
                 usuarioId, parId: assento.parId, nome: assento.nome, ordem: assento.ordem,
@@ -167,19 +170,16 @@ export class MesaService {
     }
 
     // Evento "mesa:pedir"  (Hit)
-    async pedir(salaId, usuarioId) {
+    async pedir(salaId, usuarioId, numeroRodada = undefined) {
         const mesa = this.#mesaAtiva(salaId);
         return this.#serializar(mesa, () => this.#comFalhaGrave(mesa, async () => {
+            this.#validarRodada(mesa, numeroRodada);
             const jogador = this.#validarVez(mesa, usuarioId);
             const rodada = mesa.rodada;
 
-            let nova;
-            try {
-                [nova] = await this.#deck.comprar(rodada.baralho, 1);
-            } catch (erro) {
-                console.error('[mesa] Deck API falhou ao comprar carta:', erro.message);
-                throw new ErroMesa('Nao foi possivel comprar a carta agora. Tente novamente.');
-            }
+            // Uma compra com timeout pode ter consumido a carta na API.
+            // Nao repetimos a compra no mesmo baralho: a falha cancela a rodada.
+            const [nova] = await this.#deck.comprar(rodada.baralho, 1);
 
             jogador.cartas.push(await this.#gravarCarta(nova, jogador.cartas.length + 1, true,
                 new ParticipanteEntity(jogador.parId), new RodadaEntity(rodada.id)));
@@ -188,7 +188,14 @@ export class MesaService {
             if (soma > 21) {
                 // "se a pontuacao ultrapassar 21 o jogador estoura e perde automaticamente a aposta"
                 jogador.status = 'estourou';
-                await this.#salvarTurno(jogador, 'Estourou');
+                jogador.resultado = 'estourou';
+                jogador.pagamento = 0;
+                jogador.variacao = -jogador.aposta;
+                if (!await this.#repos.rodada.registrarEstouro(rodada.id, jogador.turnoId, jogador.parId, soma, jogador.aposta)) {
+                    throw new Error('Estouro ja registrado.');
+                }
+                const assento = mesa.assentos.get(usuarioId);
+                assento.saldo = arredondar(assento.saldo - jogador.aposta);
                 this.#log(mesa, `${jogador.nome} estourou com ${soma}!`);
                 await this.#proximaVez(mesa);
             } else if (soma === 21) {
@@ -207,9 +214,10 @@ export class MesaService {
     }
 
     // Evento "mesa:parar"  (Stand)
-    async parar(salaId, usuarioId) {
+    async parar(salaId, usuarioId, numeroRodada = undefined) {
         const mesa = this.#mesaAtiva(salaId);
         return this.#serializar(mesa, () => this.#comFalhaGrave(mesa, async () => {
+            this.#validarRodada(mesa, numeroRodada);
             const jogador = this.#validarVez(mesa, usuarioId);
             jogador.status = 'parou';
             this.#log(mesa, `${jogador.nome} parou com ${somar(jogador.cartas)}.`);
@@ -218,51 +226,61 @@ export class MesaService {
     }
 
     // Chamado pelo controller REST depois que alguem ENTRA na sala (para a mesa mostrar o novo jogador)
-    async aoMudarParticipantes(salaId) {
-        const mesa = this.#mesas.get(Number(salaId));
+    async aoMudarParticipantes(salaId, alterar = null) {
+        const mesa = alterar ? await this.#mesaDe(salaId) : this.#mesas.get(Number(salaId));
         if (!mesa) return;
         return this.#serializar(mesa, async () => {
+            const resultado = alterar ? await alterar() : undefined;
             await this.#sincronizar(mesa);
             this.#transmitir(mesa);
+            return resultado;
         });
     }
 
     // Chamado pelo controller REST depois que alguem SAI da sala ("Sair da sala").
     //  - antes das cartas: a aposta dele e cancelada
     //  - no meio da rodada: ele "para" automaticamente; a aposta continua valendo
-    async aoSair(salaId, usuarioId) {
-        const mesa = this.#mesas.get(Number(salaId));
+    async aoSair(salaId, usuarioId, alterar = null) {
+        const mesa = alterar ? await this.#mesaDe(salaId) : this.#mesas.get(Number(salaId));
         if (!mesa) return;
-        return this.#serializar(mesa, () => this.#comFalhaGrave(mesa, async () => {
-            const rodada = mesa.rodada;
-            const jogador = rodada?.jogadores.get(usuarioId);
-            const nome = mesa.assentos.get(usuarioId)?.nome ?? jogador?.nome;
+        return this.#serializar(mesa, async () => {
+            if (alterar && !await alterar()) return false;
+            await this.#comFalhaGrave(mesa, async () => {
+                const rodada = mesa.rodada;
+                const jogador = rodada?.jogadores.get(usuarioId);
+                const nome = mesa.assentos.get(usuarioId)?.nome ?? jogador?.nome;
 
-            mesa.online.delete(usuarioId);
-            await this.#sincronizar(mesa);
-            if (nome) {
-                this.#log(mesa, `${nome} saiu da sala.`);
-            }
+                mesa.online.delete(usuarioId);
+                await this.#sincronizar(mesa);
+                if (nome) {
+                    this.#log(mesa, `${nome} saiu da sala.`);
+                }
 
-            if (rodada && jogador) {
-                if (mesa.fase === 'apostando') {
-                    rodada.jogadores.delete(usuarioId);
-                    await this.#repos.aposta.excluir(jogador.apostaId);
-                } else if (mesa.fase === 'jogando' && jogador.status === 'jogando') {
-                    jogador.status = 'parou';
-                    if (rodada.vez === usuarioId) {
-                        await this.#proximaVez(mesa);
+                // Se sair e voltar, nao pode entrar na mesma rodada.
+                rodada?.participantes.delete(usuarioId);
+
+                if (rodada && jogador) {
+                    if (mesa.fase === 'apostando') {
+                        rodada.jogadores.delete(usuarioId);
+                        await this.#repos.aposta.excluir(jogador.apostaId);
+                    } else if (mesa.fase === 'jogando' && jogador.status === 'jogando') {
+                        jogador.status = 'parou';
+                        if (rodada.vez === usuarioId) {
+                            await this.#proximaVez(mesa);
+                        }
                     }
                 }
-            }
 
-            if (mesa.online.size === 0) {
-                await this.#abandonar(mesa);
-                return;
-            }
-            this.#transmitir(mesa);
-            await this.#talvezFecharApostas(mesa);
-        }));
+                if (mesa.online.size === 0) {
+                    await this.#abandonar(mesa);
+                    this.#transmitir(mesa);
+                    return;
+                }
+                this.#transmitir(mesa);
+                await this.#talvezFecharApostas(mesa);
+            });
+            return true;
+        });
     }
 
     // Foto atual da mesa (o que o frontend desenha)
@@ -300,12 +318,17 @@ export class MesaService {
         } catch (erro) {
             console.error('[mesa] Deck API falhou ao criar baralho:', erro.message);
             this.#logUnico(mesa, 'Nao foi possivel criar o baralho. Tentando novamente...');
-            this.#agendar(mesa, 3000, () => this.#tentarIniciar(mesa));
+            this.#agendar(mesa, 3000, async () => {
+                await this.#tentarIniciar(mesa);
+                this.#transmitir(mesa);
+            });
             return;
         }
 
         const entidade = new RodadaEntity(0, baralho, null, null, new SalaEntity(mesa.salaId));
-        await this.#repos.rodada.cadastrar(entidade);
+        if (!await this.#repos.rodada.cadastrar(entidade)) {
+            throw new Error('Nao foi possivel cadastrar a rodada.');
+        }
 
         mesa.numero++;
         mesa.rodada = {
@@ -342,8 +365,9 @@ export class MesaService {
 
         if (apostadores.length === 0) {
             if (this.#elegiveisOnline(mesa).length === 0) {
-                // ninguem apto para jogar: encerra a rodada vazia e espera alguem
+                // Encerra a rodada vazia; quem chegou depois pode jogar na proxima.
                 await this.#abandonar(mesa);
+                await this.#tentarIniciar(mesa);
                 this.#transmitir(mesa);
                 return;
             }
@@ -358,11 +382,7 @@ export class MesaService {
         try {
             cartas = await this.#deck.comprar(rodada.baralho, apostadores.length * 2 + 2);
         } catch (erro) {
-            console.error('[mesa] Deck API falhou ao distribuir cartas:', erro.message);
-            this.#log(mesa, 'Falha ao buscar as cartas no baralho. Tentando novamente...');
-            this.#agendar(mesa, 3000, () => this.#fecharApostas(mesa));
-            this.#transmitir(mesa);
-            return;
+            return this.#comFalhaGrave(mesa, async () => { throw erro; });
         }
 
         await this.#comFalhaGrave(mesa, async () => {
@@ -376,7 +396,7 @@ export class MesaService {
                 jogador.cartas.push(await this.#gravarCarta(cartas[i++], 2, true, entPart, entRodada));
 
                 const turno = new TurnoEntity(0, somar(jogador.cartas), 'Jogando', entPart, entRodada);
-                await this.#repos.turno.cadastrar(turno);
+                if (!await this.#repos.turno.cadastrar(turno)) throw new Error('Nao foi possivel cadastrar o turno.');
                 jogador.turnoId = turno.id;
 
                 // Blackjack natural: ja esta "resolvido", nao precisa jogar
@@ -388,7 +408,7 @@ export class MesaService {
             rodada.dealer.cartas.push(await this.#gravarCarta(cartas[i++], 1, true, null, entRodada));
             rodada.dealer.cartas.push(await this.#gravarCarta(cartas[i++], 2, false, null, entRodada));
             const turnoDealer = new TurnoEntity(0, somar(rodada.dealer.cartas), 'Jogando', null, entRodada);
-            await this.#repos.turno.cadastrar(turnoDealer);
+            if (!await this.#repos.turno.cadastrar(turnoDealer)) throw new Error('Nao foi possivel cadastrar o turno do dealer.');
             rodada.dealer.turnoId = turnoDealer.id;
 
             mesa.fase = 'jogando';
@@ -433,6 +453,13 @@ export class MesaService {
         }));
     }
 
+    // Uma acao atrasada nao pode ser aplicada a outra rodada.
+    #validarRodada(mesa, numeroRodada) {
+        if (numeroRodada !== undefined && (!mesa.rodada || numeroRodada !== mesa.rodada.numero)) {
+            throw new ErroMesa('A rodada mudou. Aguarde a atualizacao da mesa.');
+        }
+    }
+
     #validarVez(mesa, usuarioId) {
         if (mesa.fase !== 'jogando' || !mesa.rodada) {
             throw new ErroMesa('Agora nao e hora de jogar.');
@@ -440,6 +467,9 @@ export class MesaService {
         const jogador = mesa.rodada.jogadores.get(usuarioId);
         if (!jogador) {
             throw new ErroMesa('Voce nao esta nesta rodada. Aguarde a proxima.');
+        }
+        if (!mesa.assentos.has(usuarioId) || !mesa.online.has(usuarioId)) {
+            throw new ErroMesa('Voce nao esta nesta sala.');
         }
         if (mesa.rodada.vez !== usuarioId) {
             throw new ErroMesa('Ainda nao e a sua vez.');
@@ -468,21 +498,10 @@ export class MesaService {
     // Dealer sem poder de decisao: "pede carta com 16 ou menos e para com 17 ou mais".
     async #jogarDealer(mesa) {
         const rodada = mesa.rodada;
-        // Se todos os jogadores estouraram nao ha o que disputar: o dealer nao precisa comprar.
-        const alguemVivo = [...rodada.jogadores.values()].some(j => j.status !== 'estourou');
-
-        while (alguemVivo && dealerDeveComprar(rodada.dealer.cartas)) {
+        // O enunciado obriga o dealer a comprar ate 17, mesmo se todos estouraram.
+        while (dealerDeveComprar(rodada.dealer.cartas)) {
             await this.#dormir(this.#cfg.atrasoDealerMs);   // so para a animacao ficar legivel
-            let nova;
-            try {
-                [nova] = await this.#deck.comprar(rodada.baralho, 1);
-            } catch (erro) {
-                console.error('[mesa] Deck API falhou na compra do dealer:', erro.message);
-                this.#log(mesa, 'Falha ao comprar a carta do dealer. Tentando novamente...');
-                this.#agendar(mesa, 3000, () => this.#comFalhaGrave(mesa, () => this.#jogarDealer(mesa)));
-                this.#transmitir(mesa);
-                return;
-            }
+            const [nova] = await this.#deck.comprar(rodada.baralho, 1);
             rodada.dealer.cartas.push(await this.#gravarCarta(nova, rodada.dealer.cartas.length + 1, true, null, new RodadaEntity(rodada.id)));
             await this.#repos.turno.atualizar(new TurnoEntity(rodada.dealer.turnoId, somar(rodada.dealer.cartas), 'Jogando', null, null));
             this.#log(mesa, `O dealer comprou uma carta e foi para ${somar(rodada.dealer.cartas)}.`);
@@ -501,17 +520,18 @@ export class MesaService {
             return { jogador, resultado, pagamento, variacao: arredondar(pagamento - jogador.aposta) };
         });
         const algumGanhou = pagamentos.some(p => p.resultado === 'ganhou' || p.resultado === 'blackjack');
-        const statusDealer = pontosDealer > 21 ? 'Estourou' : (algumGanhou ? 'Perdeu' : 'Ganhou');
+        const todosEmpataram = pagamentos.every(p => p.resultado === 'empatou');
+        const statusDealer = pontosDealer > 21 ? 'Estourou' : (algumGanhou ? 'Perdeu' : (todosEmpataram ? 'Empatou' : 'Ganhou'));
         await this.#repos.rodada.liquidar(rodada.id, pagamentos.map(p => ({
             parId: p.jogador.parId, turnoId: p.jogador.turnoId,
             variacao: p.variacao, soma: somar(p.jogador.cartas), status: statusDoTurno(p.resultado)
         })), rodada.dealer.turnoId, pontosDealer, statusDealer);
 
         for (const { jogador, resultado, pagamento, variacao } of pagamentos) {
-            // O saldo muda so AQUI, no fim da rodada: variacao = (o que recebe de volta) - (o que apostou)
-            //   ganhou: +aposta | blackjack: +1,5 x aposta | empatou: 0 | perdeu/estourou: -aposta
+            // O estouro ja foi debitado no Hit; os demais resultados sao liquidados aqui.
+            //   ganhou: +aposta | blackjack: +1,5 x aposta | empatou: 0 | perdeu: -aposta
             const assento = mesa.assentos.get(jogador.usuarioId);
-            if (assento) {
+            if (assento && resultado !== 'estourou') {
                 assento.saldo = arredondar(assento.saldo + variacao);
             }
 
@@ -601,7 +621,11 @@ export class MesaService {
             this.#log(mesa, 'Erro interno: a rodada foi cancelada.');
             this.#transmitir(mesa);
             if (mesa.online.size > 0) {
-                this.#agendar(mesa, 4000, () => this.#tentarIniciar(mesa));
+                this.#agendar(mesa, 4000, async () => {
+                    await this.#sincronizar(mesa);
+                    await this.#tentarIniciar(mesa);
+                    this.#transmitir(mesa);
+                });
             }
             throw new ErroMesa('Erro interno na mesa. A rodada foi cancelada.');
         }
@@ -641,7 +665,7 @@ export class MesaService {
     async #gravarCarta(carta, ordem, visivel, participante, rodada) {
         const entidade = new CartaEntity(0, carta.codigo, carta.imagem, ordem, visivel ? 'S' : 'N',
             carta.valor, carta.naipe, participante, rodada);
-        await this.#repos.carta.cadastrar(entidade);
+        if (!await this.#repos.carta.cadastrar(entidade)) throw new Error('Nao foi possivel cadastrar a carta.');
         return { id: entidade.id, codigo: carta.codigo, imagem: carta.imagem, valor: carta.valor, naipe: carta.naipe, ordem, visivel };
     }
 

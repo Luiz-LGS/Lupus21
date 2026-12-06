@@ -13,12 +13,18 @@ export default class ParticipanteRepository {
 
     // Entrada de um jogador novo na sala. par_saldo comeca com 1000 (vem da entidade) e
     // par_dtsaida fica NULL ate ele sair.
-    async cadastrar(entidade) {
+    async cadastrar(entidade, conexao = null) {
         let sql = `insert into tb_participante (par_dtentrada, par_dtsaida, par_ordem, par_saldo, sal_id, usu_id)
                    values (now(), null, ?, ?, ?, ?)`;
         let valores = [entidade.ordem, entidade.saldo, entidade.sala.id, entidade.usuario.id];
 
-        let idGerado = await this.#banco.ExecutaComandoLastInserted(sql, valores);
+        let idGerado;
+        if (conexao) {
+            let [resultado] = await conexao.query(sql, valores);
+            idGerado = resultado.insertId;
+        } else {
+            idGerado = await this.#banco.ExecutaComandoLastInserted(sql, valores);
+        }
         if (idGerado) {
             entidade.id = idGerado;
             return true;

@@ -137,7 +137,7 @@ test('estouro perde mesmo se o dealer estourar depois; empate devolve a aposta',
     assert.equal(banco.turnosDe(banco.rodadas[0].id, BETO.id)[0].status, 'Estourou');
 });
 
-test('dealer compra ate 17 e quando todos estouram ele nem compra', async () => {
+test('dealer compra ate 17 mesmo quando todos estouram', async () => {
     // ---- dealer compra: 10+5 = 15 -> 2 = 17 (para)
     let t = montar({ jogadores: [ANA], cartas: ['0S', '8H', '0C', '5D', '2H', '9S'] });
     await t.mesa.conectar(SALA, ANA);
@@ -148,13 +148,14 @@ test('dealer compra ate 17 e quando todos estouram ele nem compra', async () => 
     assert.equal(t.banco.saldoDe(ANA.id), 1020);
     assert.equal(t.deck.fila.length, 1, 'parou de comprar no 17');
 
-    // ---- todos estouram: dealer fica com 2 cartas
+    // ---- todos estouram: dealer ainda segue a regra de 16/17
     t = montar({ jogadores: [ANA], cartas: ['0S', '6H', '0C', '6D', 'KH', '5S'] });
     await t.mesa.conectar(SALA, ANA);
     await t.mesa.apostar(SALA, ANA.id, 20);
     await t.mesa.pedir(SALA, ANA.id);        // 16 + K = 26
     assert.equal(t.estado().fase, 'resultado');
-    assert.equal(t.estado().dealer.cartas.length, 2, 'dealer nao compra se todos estouraram');
+    assert.equal(t.estado().dealer.cartas.length, 3, 'dealer compra com 16');
+    assert.equal(t.estado().dealer.pontos, 21);
     assert.equal(t.banco.saldoDe(ANA.id), 980);
 });
 
@@ -296,4 +297,118 @@ test('Deck API fora do ar: a mesa tenta de novo e se recupera', async () => {
     await mesa.desconectar(SALA, ANA.id);
     await mesa.conectar(SALA, ANA);
     assert.equal(estado().fase, 'apostando');
+});
+
+test('acoes de participante desconectado sao recusadas', async () => {
+    const { mesa, banco, estado } = montar({ cartas: ['0S', '6H', '0C', '8D', '5S', '6D'] });
+    await mesa.conectar(SALA, ANA);
+    await mesa.conectar(SALA, BETO);
+    await mesa.desconectar(SALA, BETO.id);
+    await assert.rejects(() => mesa.apostar(SALA, BETO.id, 10), /nao esta nesta sala/);
+    assert.equal(banco.apostas.length, 0);
+    assert.equal(estado().fase, 'apostando');
+});
+
+test('entrada e saida REST passam pela fila da mesa', async () => {
+    const { mesa } = montar({ cartas: ['0S', '6H', '0C', '8D'] });
+    const ordem = [];
+    await Promise.all([
+        mesa.aoMudarParticipantes(SALA, async () => {
+            ordem.push(1);
+            await new Promise(r => setTimeout(r, 10));
+            ordem.push(2);
+            return true;
+        }),
+        mesa.aoSair(SALA, ANA.id, async () => {
+            ordem.push(3);
+            return false;
+        })
+    ]);
+    assert.deepEqual(ordem, [1, 2, 3]);
+});
+
+test('falha na compra de carta cancela a rodada sem alterar saldo', async () => {
+    const { mesa, banco, deck, estado } = montar({ jogadores: [ANA], cartas: ['0S', '6H', '0C', '8D'] });
+    await mesa.conectar(SALA, ANA);
+    await mesa.apostar(SALA, ANA.id, 50);
+    deck.falhar = true;
+    await assert.rejects(() => mesa.pedir(SALA, ANA.id), /rodada foi cancelada/);
+    assert.equal(estado().fase, 'aguardando');
+    assert.equal(banco.saldoDe(ANA.id), 1000);
+    assert.equal(banco.rodadas[0].fim, true);
+});
+
+
+test('quem sai e volta durante as apostas aguarda a rodada seguinte', async () => {
+    const { mesa, banco } = montar({ cartas: ['0S', '6H', '0C', '8D'] });
+    await mesa.conectar(SALA, ANA);
+    await mesa.conectar(SALA, BETO);
+    banco.sairDaSala(ANA.id);
+    await mesa.aoSair(SALA, ANA.id);
+    for (const p of banco.part.values()) {
+        if (p.usuarioId === ANA.id) p.ativo = true;
+    }
+    await mesa.aoMudarParticipantes(SALA);
+    await mesa.conectar(SALA, ANA);
+    await assert.rejects(() => mesa.apostar(SALA, ANA.id, 10), /Aguarde a proxima/);
+});
+
+test('rodada vazia avanca quando so resta quem chegou depois', async () => {
+    const { mesa, banco, estado } = montar({ jogadores: [ANA], cartas: ['0S', '6H', '0C', '8D'], cfg: { tempoApostaMs: 40 } });
+    await mesa.conectar(SALA, ANA);
+    banco.adicionarJogador(BETO);
+    await mesa.aoMudarParticipantes(SALA);
+    await mesa.conectar(SALA, BETO);
+    banco.sairDaSala(ANA.id);
+    await mesa.aoSair(SALA, ANA.id);
+    await esperar(() => estado().rodada === 2 && estado().fase === 'apostando');
+    await mesa.apostar(SALA, BETO.id, 10);
+    assert.equal(assento(estado(), BETO.id).naRodada, true);
+});
+
+test('estouro informa a perda antes do dealer e liquida o saldo uma vez', async () => {
+    const { mesa, banco, estado } = montar({ cartas: ['0S', '6H', '0C', '8D', '0H', '7S', 'KH'] });
+    await mesa.conectar(SALA, ANA);
+    await mesa.conectar(SALA, BETO);
+    await mesa.apostar(SALA, ANA.id, 50);
+    await mesa.apostar(SALA, BETO.id, 50);
+    await mesa.pedir(SALA, ANA.id);
+    assert.equal(assento(estado(), ANA.id).resultado, 'estourou');
+    assert.equal(assento(estado(), ANA.id).variacao, -50);
+    assert.equal(estado().vez, BETO.id);
+    assert.equal(banco.saldoDe(ANA.id), 950, 'perda e descontada imediatamente');
+    assert.equal(assento(estado(), ANA.id).saldo, 950);
+    await mesa.parar(SALA, BETO.id);
+    assert.equal(banco.saldoDe(ANA.id), 950);
+});
+
+
+test('falha no baralho depois do estouro conserva apenas a perda ja liquidada', async () => {
+    const { mesa, banco, deck, estado } = montar({ cartas: ['0S', '6H', '0C', '8D', '0H', '7S', 'KH'] });
+    await mesa.conectar(SALA, ANA);
+    await mesa.conectar(SALA, BETO);
+    await mesa.apostar(SALA, ANA.id, 50);
+    await mesa.apostar(SALA, BETO.id, 50);
+    await mesa.pedir(SALA, ANA.id);
+    deck.falhar = true;
+    await assert.rejects(() => mesa.pedir(SALA, BETO.id), /rodada foi cancelada/);
+    assert.equal(banco.saldoDe(ANA.id), 950);
+    assert.equal(banco.saldoDe(BETO.id), 1000);
+    assert.equal(estado().fase, 'aguardando');
+});
+
+
+test('acao atrasada de outra rodada nao altera a mesa', async () => {
+    const { mesa, banco, estado } = montar({ jogadores: [ANA], cartas: ['0S', '6H', '0C', '8D'] });
+    await mesa.conectar(SALA, ANA);
+    const rodada = estado().rodada;
+    await assert.rejects(() => mesa.apostar(SALA, ANA.id, 10, rodada - 1), /rodada mudou/);
+    assert.equal(banco.apostas.length, 0);
+    await mesa.apostar(SALA, ANA.id, 10, rodada);
+    await assert.rejects(() => mesa.pedir(SALA, ANA.id, rodada - 1), /rodada mudou/);
+    await assert.rejects(() => mesa.parar(SALA, ANA.id, rodada + 1), /rodada mudou/);
+    assert.equal(estado().vez, ANA.id);
+    await mesa.parar(SALA, ANA.id, rodada);
+    assert.equal(estado().fase, 'resultado');
+    assert.equal(banco.saldoDe(ANA.id), 990);
 });

@@ -4,6 +4,7 @@ import SalaRepository from "../repositories/salaRepository.js";
 import ParticipanteRepository from "../repositories/participanteRepository.js";
 import mesaService from "../services/mesaInstancia.js";
 import config from "../utils/config.js";
+import Database from "../utils/database.js";
 
 // =====================================================================
 // [FEITO] controllers/salaController.js (novo)
@@ -33,11 +34,11 @@ export default class SalaController {
     }
 
     // Cria o participante da pessoa na sala: saldo inicial 1000 e ultima posicao na mesa.
-    async #criarParticipante(sala, usuario) {
-        let ordem = await this.#partRepo.proximaOrdem(sala.id);
+    async #criarParticipante(sala, usuario, conexao = null) {
+        let ordem = conexao ? 1 : await this.#partRepo.proximaOrdem(sala.id);
         // "Todos os participantes devem comecar o jogo com 1000"
         let participante = new ParticipanteEntity(0, null, null, ordem, config.jogo.saldoInicial, sala, usuario);
-        if (!await this.#partRepo.cadastrar(participante)) {
+        if (!await this.#partRepo.cadastrar(participante, conexao)) {
             throw new Error("Erro ao inserir participante no banco de dados");
         }
     }
@@ -51,12 +52,15 @@ export default class SalaController {
             }
 
             let sala = new SalaEntity(0, nome.trim(), null, req.usuario);
-            if (!await this.#salaRepo.cadastrar(sala)) {
-                throw new Error("Erro ao inserir sala no banco de dados");
-            }
+            let banco = new Database();
+            await banco.ExecutaTransacao(async (conexao) => {
+                if (!await this.#salaRepo.cadastrar(sala, conexao)) {
+                    throw new Error("Erro ao inserir sala no banco de dados");
+                }
 
-            // quem cria a sala ja entra nela como o primeiro participante
-            await this.#criarParticipante(sala, req.usuario);
+                // A sala e o primeiro participante sao gravados juntos.
+                await this.#criarParticipante(sala, req.usuario, conexao);
+            });
             return res.status(201).json(sala);
         }
         catch (ex) {
@@ -105,37 +109,42 @@ export default class SalaController {
     async entrar(req, res) {
         try {
             let { codigo } = req.body || {};
-            if (typeof codigo !== "string" || !codigo.trim() || codigo.trim().length > 10) {
+            if (typeof codigo !== "string" || !/^[1-9][0-9]{0,9}$/.test(codigo.trim()) || Number(codigo.trim()) > 2147483647) {
                 return res.status(400).json({ msg: "Informe o codigo da sala." });
             }
-            codigo = codigo.trim().toUpperCase();
+            codigo = codigo.trim();
 
             let sala = await this.#salaRepo.obterPorCodigo(codigo);
             if (!sala) {
                 return res.status(404).json({ msg: "Sala nao encontrada. Confira o codigo." });
             }
 
-            // ja esta na sala? entao so devolve a sala
-            if (await this.#partRepo.obterAtivo(sala.id, req.usuario.id)) {
-                return res.status(200).json(sala);
-            }
+            // A mesma fila da mesa protege a entrada, a lotacao e a ordem.
+            let entrou = await mesaService.aoMudarParticipantes(sala.id, async () => {
+                if (await this.#partRepo.obterAtivo(sala.id, req.usuario.id)) {
+                    return true;
+                }
 
-            if (await this.#partRepo.contarAtivos(sala.id) >= config.jogo.maxJogadores) {
+                if (await this.#partRepo.contarAtivos(sala.id) >= config.jogo.maxJogadores) {
+                    return false;
+                }
+
+                // Quem volta para a sala mantem o saldo anterior.
+                let anterior = await this.#partRepo.obterUltimo(sala.id, req.usuario.id);
+                if (anterior) {
+                    let ordem = await this.#partRepo.proximaOrdem(sala.id);
+                    if (!await this.#partRepo.reativar(anterior.id, ordem)) {
+                        throw new Error("Erro ao reativar participante");
+                    }
+                } else {
+                    await this.#criarParticipante(sala, req.usuario);
+                }
+                return true;
+            });
+
+            if (!entrou) {
                 return res.status(409).json({ msg: `A sala esta cheia (maximo de ${config.jogo.maxJogadores} jogadores).` });
             }
-
-            // Se a pessoa ja jogou nessa sala e saiu, volta com o saldo que tinha (nao ganha 1000 de novo).
-            let anterior = await this.#partRepo.obterUltimo(sala.id, req.usuario.id);
-            if (anterior) {
-                let ordem = await this.#partRepo.proximaOrdem(sala.id);
-                await this.#partRepo.reativar(anterior.id, ordem);
-            } else {
-                await this.#criarParticipante(sala, req.usuario);
-            }
-
-            // avisa a mesa (se estiver aberta) que chegou alguem. Se a rodada ja estiver em andamento,
-            // o novo jogador so participa da proxima (regra no MesaService).
-            await mesaService.aoMudarParticipantes(sala.id);
             return res.status(200).json(sala);
         }
         catch (ex) {
@@ -151,15 +160,21 @@ export default class SalaController {
             if (!id) {
                 return res.status(400).json({ msg: "Sala invalida!" });
             }
-            let participante = await this.#partRepo.obterAtivo(id, req.usuario.id);
-            if (!participante) {
+            if (!await this.#salaRepo.obterPorId(id)) {
                 return res.status(404).json({ msg: "Voce nao esta nessa sala." });
             }
 
-            // marca a data de saida (par_dtsaida). O historico fica no banco.
-            await this.#partRepo.registrarSaida(participante.id);
-            // atualiza a mesa em andamento (cancela aposta / faz o jogador "parar")
-            await mesaService.aoSair(id, req.usuario.id);
+            // A saida tambem passa pela fila da mesa, antes de outra jogada.
+            let saiu = await mesaService.aoSair(id, req.usuario.id, async () => {
+                let participante = await this.#partRepo.obterAtivo(id, req.usuario.id);
+                if (!participante) {
+                    return false;
+                }
+                return await this.#partRepo.registrarSaida(participante.id);
+            });
+            if (!saiu) {
+                return res.status(404).json({ msg: "Voce nao esta nessa sala." });
+            }
 
             return res.status(200).json({ msg: "Voce saiu da sala." });
         }

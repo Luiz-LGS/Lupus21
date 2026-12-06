@@ -51,10 +51,19 @@ export function criarBanco(jogadores, salaId = 1) {
             atualizarSaldo: async (parId, delta) => { db.part.get(parId).saldo += delta; return true; }
         },
         rodada: {
+            registrarEstouro: async (id, turnoId, parId, soma, aposta) => {
+                const turno = db.turnos.find(t => t.id === turnoId && t.rodadaId === id && t.parId === parId);
+                if (turno.status === 'Estourou') return false;
+                db.part.get(parId).saldo -= aposta;
+                turno.soma = soma;
+                turno.status = 'Estourou';
+                return true;
+            },
             liquidar: async (id, pagamentos, turnoDealerId, somaDealer, statusDealer) => {
                 for (const p of pagamentos) {
-                    db.part.get(p.parId).saldo += p.variacao;
                     const turno = db.turnos.find(t => t.id === p.turnoId);
+                    if (turno.status === 'Estourou') continue;
+                    db.part.get(p.parId).saldo += p.variacao;
                     turno.soma = p.soma;
                     turno.status = p.status;
                 }
