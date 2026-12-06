@@ -1,57 +1,99 @@
-import mysql from 'mysql2'
+
+import mysql from 'mysql2';
+import config from './config.js';
+
+let pool = null;
+
+function obterPool() {
+    if (!pool) {
+        pool = mysql.createPool({
+            ...config.db,
+            idleTimeout: 30000,
+            connectionLimit: 10,
+            decimalNumbers: true
+        });
+    }
+
+    return pool;
+}
 
 export default class Database {
 
     #conexao;
 
-    get conexao() { return this.#conexao;} set conexao(conexao) { this.#conexao = conexao; }
+    get conexao() {
+        return this.#conexao;
+    }
+
+    set conexao(conexao) {
+        this.#conexao = conexao;
+    }
 
     constructor() {
+        this.#conexao = obterPool();
+    }
 
-        this.#conexao = mysql.createPool({
-            host: '132.226.245.178', //endereço do nosso banco de dados na nuvem
-            database: 'PFS2_10442519533', //a database de cada um de vocês possui a nomenclatura PFS2_(RA)
-            user: '10442519533', // usuario e senha de cada um de vocês é o RA
-            password: '10442519533',
-            idleTimeout: 30000,
-            connectionLimit: 50
-        });
+    async ExecutaTransacao(acao) {
+
+        const conexao = await this.#conexao.promise().getConnection();
+
+        try {
+            await conexao.beginTransaction();
+
+            const resultado = await acao(conexao);
+
+            await conexao.commit();
+
+            return resultado;
+        }
+        catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        }
+        finally {
+            conexao.release();
+        }
     }
 
     ExecutaComando(sql, valores) {
+
         var cnn = this.#conexao;
-        return new Promise(function(res, rej) {
+
+        return new Promise(function (res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results);
             });
-        })
+        });
     }
-    
+
     ExecutaComandoNonQuery(sql, valores) {
+
         var cnn = this.#conexao;
-        return new Promise(function(res, rej) {
+
+        return new Promise(function (res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results.affectedRows > 0);
             });
-        })
+        });
     }
 
     ExecutaComandoLastInserted(sql, valores) {
+
         var cnn = this.#conexao;
-        return new Promise(function(res, rej) {
+
+        return new Promise(function (res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results.insertId);
             });
-        })
+        });
     }
-
 }
