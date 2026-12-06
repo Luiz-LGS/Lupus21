@@ -16,8 +16,8 @@ Implementacao em routes, controller, repository e entity, sem alteracoes nas tel
 - O login existente verifica o hash. Contas antigas em texto simples sao migradas ao autenticar corretamente.
 - Entidades de usuario nao serializam senha, inclusive na listagem existente.
 
-Execute `node --test tests/cadastro.test.js` para os testes isolados. Eles usam um repositorio simulado e nao acessam o MySQL. A gravacao real ainda deve ser validada em banco de teste.
+Execute `npm.cmd test` para os testes isolados, incluindo `tests/autenticacao.test.js`. Use `npm.cmd run test:integracao` para testar com contas temporarias no MySQL configurado.
 
-A consulta previa de e-mail evita duplicacoes sequenciais, mas o modelo original nao tem indice UNIQUE no e-mail. Para garantir unicidade em cadastros simultaneos, o grupo precisa revisar duplicatas e adicionar essa restricao no banco.
+O indice unico uq_usuario_email impede cadastros simultaneos com o mesmo e-mail. O BancoCassino.sql e sql/migracao-jogo.sql incluem esse indice; ele ja foi encontrado no banco da faculdade.
 
-Este incremento cobre cadastro e compatibilidade do login. A protecao JWT atualmente desativada, os segredos no codigo, as salas e o motor do jogo ainda precisam de suas respectivas etapas do roadmap.
+O cadastro esta integrado ao frontend, ao login e a protecao JWT. Configuracao local em backend/.env; instrucoes completas no README da raiz.

@@ -5,8 +5,8 @@ import { gerarHash } from '../utils/senha.js';
 export default class CadastroController {
     #repo;
 
-    constructor() {
-        this.#repo = new UsuarioRepository();
+    constructor(repo = new UsuarioRepository()) {
+        this.#repo = repo;
     }
 
     async cadastrar(req, res) {
@@ -17,27 +17,20 @@ export default class CadastroController {
             }
             nome = nome.trim();
             email = email.trim().toLowerCase();
-            if (!nome || nome.length > 100) {
-                return res.status(400).json({ msg: 'Informe um nome com ate 100 caracteres.' });
-            }
-            let emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-            if (!emailValido || email.length > 100) {
-                return res.status(400).json({ msg: 'Informe um e-mail valido com ate 100 caracteres.' });
+            if (!nome || nome.length > 100 || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                return res.status(400).json({ msg: 'Informe um nome e um e-mail validos, com ate 100 caracteres.' });
             }
             if (!senha.trim() || senha.length < 6 || senha.length > 200) {
                 return res.status(400).json({ msg: 'A senha deve ter entre 6 e 200 caracteres.' });
             }
-            let usuarioExistente = await this.#repo.obterPorEmail(email);
-            if (usuarioExistente) {
+            if (await this.#repo.obterPorEmail(email)) {
                 return res.status(409).json({ msg: 'Este e-mail ja esta cadastrado.' });
             }
-            let senhaHash = await gerarHash(senha);
-            let usuario = new UsuarioEntity(0, nome, email, senhaHash);
-            let resultado = await this.#repo.cadastrar(usuario);
-            if (resultado) {
-                return res.status(201).json(usuario);
+            let usuario = new UsuarioEntity(0, nome, email, await gerarHash(senha));
+            if (!await this.#repo.cadastrar(usuario)) {
+                throw new Error('Falha ao cadastrar usuario.');
             }
-            return res.status(500).json({ msg: 'Nao foi possivel cadastrar o usuario.' });
+            return res.status(201).json({ id: usuario.id, nome: usuario.nome, email: usuario.email });
         } catch (erro) {
             if (erro.code === 'ER_DUP_ENTRY') {
                 return res.status(409).json({ msg: 'Este e-mail ja esta cadastrado.' });

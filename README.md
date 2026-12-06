@@ -1,119 +1,141 @@
-# 🃏 FIPP21 — Lupus21
+﻿# Lupus21 — FIPP21
 
-Plataforma multiplayer de **Blackjack (21)** desenvolvida como trabalho da FIPP/Unoeste.
+Plataforma de Blackjack multiplayer do trabalho da FIPP/Unoeste, com Next/React, Node/Express, MySQL, JWT, Swagger e Socket.IO.
 
-**Tecnologias:** Next.js/React, Node.js/Express, MySQL, JWT, Swagger e WebSocket.  
-**Baralho:** [Deck of Cards API](https://deckofcardsapi.com/).
+## Estado desta integração
 
-> **Checklist revisado a partir do código da branch `main` em 04/11/2026.** `[x]` = arquivo, estrutura ou funcionalidade indicada encontrada na análise do código (não significa que já foi testada). `[ ]` = pendente, incompleta ou precisa de correção/testes. Cada integrante pode preencher o campo **Responsável**.
+A cópia principal foi atualizada de `dc305a4` para `f89c00f` em 06/12/2026. Foram recebidos os commits `d0075ab` (CSS e tela de usuários) e `f89c00f` (layout finalizado).
 
-## 1. Banco de dados e configuração
-**Responsável:** _A definir_
+O frontend do GitHub tinha o visual, mas login e telas administrativas ainda eram exemplos. O arquivo `Lupus21.zip` contém também backend, telas de salas e mesa, regras e testes. Essas partes foram integradas mantendo a home, o formulário de login e o painel do colega. O CSS das telas do ZIP fica limitado a `.jogo-area` em `frontend/app/jogo.css`.
 
-- [x] Criar `BancoCassino.sql` com as 7 tabelas e chaves estrangeiras do modelo.
-- [x] Criar classe `Database` com pool MySQL e métodos de consulta (`backend/utils/database.js`).
-- [x] Criar as entidades `Usuario`, `Sala`, `Participante`, `Rodada`, `Aposta`, `Turno` e `Carta`.
-- [ ] Executar o script em um banco MySQL de teste e validar as relações.
-- [ ] Mover credenciais do banco para variáveis de ambiente e revogar as credenciais expostas no código.
-- [ ] Corrigir mapeamentos incompletos das entidades e validar as operações no banco.
-- [ ] Implementar repositórios para salas, participantes, rodadas, apostas, turnos e cartas.
+O projeto de aula `ADS-PFS2`, extraído do 7z, foi usado como referência para Entity → Repository → Controller → Route, SQL com parâmetros, ApiClient, Context API e middleware de navegação. A organização dos turnos fica em `backend/services/mesaService.js`; as regras de pontuação e pagamento ficam em `backend/utils/regras21.js`.
 
-## 2. Backend — Usuários e autenticação
-**Responsável:** _A definir_
+As pastas `.referencias/` e `Lupus21/` são cópias locais e estão ignoradas pelo Git. Trabalhe em `backend/` e `frontend/` diretamente nesta raiz.
 
-- [x] Inicializar o servidor Node/Express (`backend/server.js`).
-- [x] Criar a rota `POST /login` e a consulta de usuário por e-mail e senha (estrutura inicial).
-- [x] Criar a rota `GET /usuario` para listar usuários.
-- [x] Implementar geração de JWT e middleware de autenticação aplicado em `GET /usuario`.
-- [ ] Criar a API de cadastro de usuários.
-- [ ] Corrigir e testar o login: `res.cokkie` → `res.cookie` e validar e-mail **e** senha corretamente.
-- [ ] Armazenar/verificar senhas com hash (ex.: bcrypt).
-- [ ] Mover segredo JWT para variável de ambiente, revogar o segredo exposto e tratar tokens inválidos/expirados.
-- [ ] Testar as rotas protegidas e as permissões.
+## Atualizar o código do colega
 
-## 3. Backend — Salas e participantes
-**Responsável:** _A definir_
+No terminal, na raiz deste repositório:
 
-> As entidades de sala e participante existem, mas ainda não há rotas/repositórios para esse fluxo.
+```powershell
+git status
+git fetch origin
+git log --oneline HEAD..origin/main
+git pull --ff-only origin main
+```
 
-- [ ] Criar sala de jogo vinculada ao usuário.
-- [ ] Listar as salas do usuário.
-- [ ] Permitir entrada em sala por código (pode ser o `sal_id`).
-- [ ] Registrar a entrada e a saída dos participantes.
-- [ ] Iniciar cada participante com **1.000** de saldo.
-- [ ] Impedir que quem entrar durante uma rodada jogue antes da próxima.
+`fetch` consulta o GitHub e atualiza as referências; `log` mostra os commits que faltam; `pull --ff-only` aplica os commits quando a atualização pode ser feita sem criar um merge.
 
-## 4. Backend — Motor do Blackjack
-**Responsável:** _A definir_
+Se houver alterações suas nos mesmos arquivos, salve seu trabalho em uma branch antes de atualizar:
 
-- [ ] Iniciar o jogo quando houver participante na sala.
-- [ ] Criar e controlar as rodadas.
-- [ ] Criar um novo baralho por rodada usando a Deck of Cards API e salvar `rod_codigobaralho`.
-- [ ] Distribuir duas cartas por jogador e duas para o dealer (uma oculta).
-- [ ] Registrar cartas, apostas e turnos no banco.
-- [ ] Permitir apostas individuais e somente jogadores com saldo **maior que 10**.
-- [ ] Calcular a pontuação das cartas (Ás = 1 ou 11; figuras = 10).
-- [ ] Implementar **Hit**, **Stand** e estouro acima de 21.
-- [ ] Controlar a ordem dos turnos dos jogadores.
-- [ ] Implementar o dealer automático: pedir até 16 e parar a partir de 17.
-- [ ] Representar o dealer com `par_id = NULL` em `tb_carta` e `tb_turno`.
-- [ ] Calcular vitória, derrota, empate e Blackjack natural.
-- [ ] Atualizar os saldos: vitória **1:1**, empate devolve aposta e Blackjack natural **3:2**.
+```powershell
+git switch -c minha-parte
+git add backend frontend BancoCassino.sql sql README.md .gitignore
+git diff --cached --stat
+git commit -m "Integra salas, autenticacao e jogo multiplayer"
+git fetch origin
+git merge origin/main
+```
 
-## 5. Backend — WebSocket e documentação
-**Responsável:** _A definir_
+Se aparecer conflito, resolva os arquivos indicados e conclua o merge. Não use `reset --hard` para atualizar. Não execute Git na pasta duplicada `Lupus21/`. Nenhum commit ou push desta integração foi feito automaticamente.
 
-- [x] Criar um esqueleto de listener de conexão/desconexão em `backend/sockets/socket.js`.
-- [ ] Integrar efetivamente o Socket.IO/WebSocket ao servidor Express e às salas.
-- [ ] Conectar os participantes à sala em tempo real.
-- [ ] Notificar entradas, saídas e início de rodadas.
-- [ ] Sincronizar apostas, cartas, turnos e ações dos jogadores.
-- [ ] Notificar o resultado e o saldo após cada rodada.
-- [x] Configurar Swagger UI em `/docs` e documentar inicialmente `POST /login` e `GET /usuario`.
-- [ ] Completar a documentação dos novos endpoints REST no Swagger.
+## Primeiros 30 minutos
 
-## 6. Frontend — Área pública
-**Responsável:** _A definir_
+Requer Node 20.12 ou superior e MySQL 8. As dependências foram instaladas durante a integração. Em outra máquina, use `npm.cmd ci` em cada pasta. No PowerShell, `npm.cmd` funciona mesmo quando a execução de `npm.ps1` está bloqueada.
 
-- [x] Inicializar o frontend Next.js/React com App Router.
-- [x] Substituir a página inicial padrão do Next.js pela página institucional do FIPP21.
-- [x] Criar a página institucional do FIPP21.
-- [ ] Criar a página de cadastro.
-- [x] Criar a página de login.
-- [ ] Integrar cadastro e login com a API.
+### 1. Banco de dados
 
-## 7. Frontend — Área restrita e jogo
-**Responsável:** _A definir_
+No MySQL Workbench, selecione o schema antes de executar qualquer SQL.
 
-- [x] Criar a rota inicial `/admin` como placeholder (ainda exibe apenas “Olá Mundo”).
-- [ ] Configurar Context API para o usuário autenticado.
-- [ ] Proteger a navegação das páginas privadas.
-- [ ] Criar telas de listar, criar e entrar em salas.
-- [ ] Criar a mesa com jogadores, dealer, cartas e saldos.
-- [ ] Exibir corretamente a carta oculta do dealer.
-- [ ] Criar controles para **apostar, pedir carta, parar e sair da sala**.
-- [ ] Integrar a interface aos eventos WebSocket.
+- **Banco novo:** execute `BancoCassino.sql`. Ele já inclui `tb_perfil`, os perfis 1 (Usuario) e 2 (Administrador), e a referência do usuário ao perfil.
+- **Banco existente com perfil, como o das imagens:** execute `sql/migracao-jogo.sql`. Não execute `sql/adicionar-perfil.sql` novamente se `tb_usuario.per_id` já existir.
+- **Banco existente sem perfil:** execute `sql/adicionar-perfil.sql` uma vez e depois `sql/migracao-jogo.sql`.
 
-## 8. Testes e entrega
-**Responsável:** _Todos_
+O modelo mantém as sete tabelas do professor, mais o perfil criado pelo grupo. O código de entrada da sala é o próprio `sal_id`: não há coluna `sal_codigo`. A extensão do jogo é o valor `Empatou` no ENUM de `tb_turno.tur_status`. Há também um índice único de e-mail para impedir cadastros duplicados. No banco existente, confira a consulta de duplicados antes de criar o índice e execute `ADD UNIQUE` apenas uma vez.
 
-- [ ] Instalar/declarar as dependências necessárias no `backend/package.json` e conferir a inicialização.
-- [ ] Testar cadastro, login e permissões.
-- [ ] Testar duas ou mais contas jogando na mesma sala.
-- [ ] Testar entrada durante uma rodada e saldo insuficiente.
-- [ ] Testar estouro, empate, vitória, derrota e Blackjack natural.
-- [ ] Testar atualização em tempo real sem recarregar a página.
-- [ ] Revisar Swagger e corrigir erros de integração.
-- [ ] Validar o funcionamento completo no frontend e backend.
+O banco da faculdade foi consultado e já tinha perfil, status `Empatou` e índice único de e-mail. Não foi necessário alterar a estrutura. O `backend/.env` local recebeu a configuração original do `database.js` e está ignorado pelo Git.
 
----
+### 2. Backend
 
-### Organização do grupo
+```powershell
+cd backend
+# Nesta máquina, o .env já está configurado. Em uma cópia nova:
+Copy-Item .env.example .env
+```
 
-- Cada pessoa deve assumir uma seção e preencher seu nome em **Responsável**.
-- Criar uma **branch** para cada funcionalidade e enviar as alterações por **Pull Request**.
-- Evitar alterar simultaneamente os mesmos arquivos.
-- Itens de **estrutura existente** estão marcados `[x]` após revisão estática; funcionalidades só devem ser tratadas como prontas para entrega após os testes.
-- **Segurança urgente:** o repositório público contém credenciais do MySQL e uma chave JWT no código. Revogar/rotacionar esses segredos, migrá-los para `.env` e avaliar a limpeza do histórico antes da entrega.
+Preencha `DB_HOST`, `DB_NOME`, `DB_USUARIO`, `DB_SENHA` e `JWT_SEGREDO` em `.env`. Use um segredo aleatório; não publique o arquivo. Para gerar um valor:
 
-**Repositório:** https://github.com/Luiz-LGS/Lupus21
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+npm.cmd ci
+npm.cmd start
+```
+
+API: http://localhost:5000 · Swagger: http://localhost:5000/docs.
+
+### 3. Frontend, em outro terminal
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abra http://localhost:3000. Use `localhost` nas duas aplicações para o cookie funcionar. Se mudar a porta ou o endereço, ajuste `FRONT_URL` no backend e `NEXT_PUBLIC_API_URL` no frontend.
+
+### 4. Conferir uma partida
+
+1. Crie duas contas, usando dois navegadores ou uma janela anônima para manter sessões distintas.
+2. Crie uma sala na primeira conta e entre pelo código na segunda.
+3. Abra a mesa nas duas contas. Se a rodada já começou antes da entrada do segundo participante na sala, ele espera a seguinte.
+4. Aposte, peça carta e pare. Confira a vez de cada um, a carta oculta do dealer, resultados e saldos nos dois navegadores.
+5. Confira no banco os registros de `tb_rodada`, `tb_aposta`, `tb_turno` e `tb_carta`.
+
+Para visualizar a área administrativa, cadastre uma conta e altere **somente a conta escolhida** para `per_id = 2` no Workbench. A conta comum acessa salas e mesa; o administrador também acessa `/admin` e `/admin/usuarios`. A listagem administrativa usa os usuários reais da API; não há CRUD administrativo de contas solicitado no enunciado.
+
+## Funcionalidades e regras
+
+- Área pública: página institucional, cadastro, login e regras.
+- Área restrita: criar/listar salas, entrar por código, consultar participantes, abrir mesa e sair da sala.
+- Cada participante novo começa com 1000; reentrar na mesma sala mantém o saldo anterior.
+- Só aposta quem tem saldo maior que 10. A aposta mínima é 10; a interface monta apostas inteiras com fichas.
+- Cada rodada usa um novo baralho da [Deck of Cards API](https://deckofcardsapi.com/).
+- Duas cartas iniciais por jogador; uma carta do dealer fica oculta inclusive nos dados transmitidos ao navegador.
+- Ás vale 1 ou 11; figuras valem 10. Hit, Stand, estouro, turnos em ordem e dealer automático até 17.
+- Vitória paga 1:1; blackjack natural paga 3:2; empate devolve a aposta. O saldo é atualizado pela diferença entre pagamento e aposta.
+- Quem entra na sala depois do início da rodada espera a seguinte, inclusive durante a fase de apostas.
+- Fechar a aba após a distribuição não cancela a aposta; quando todos desconectam, os jogadores param e o dealer resolve a rodada.
+- Limite de seis participantes, 30 segundos para apostar e 30 segundos por vez são decisões da implementação do ZIP, não exigências do professor. Os tempos ficam no `.env`.
+
+## API e eventos
+
+REST: `POST /cadastrar`, `POST /login`, `GET /login/cookie`, `POST /login/logout`, `GET /usuario` (administrador), `GET /sala`, `POST /sala`, `POST /sala/entrar {codigo}`, `GET /sala/:id`, `POST /sala/:id/sair`.
+
+Socket.IO: `mesa:entrar {salaId}`, `mesa:apostar {valor}`, `mesa:pedir`, `mesa:parar`, `mesa:sair`. As respostas usam `{ok, dados|msg}` e o servidor transmite `mesa:estado` a cada mudança. O JWT autentica a conexão e o serviço confere a participação na sala.
+
+O `proxy.js` verifica a presença do cookie nas rotas privadas. O Context API confirma a sessão no backend, que valida assinatura, validade e usuário atual do JWT. O perfil é consultado no banco. Senhas são armazenadas com scrypt; contas antigas com senha em texto são atualizadas após um login válido.
+
+## Verificação e limites
+
+```powershell
+cd backend
+npm.cmd test
+# Em outro terminal, dentro de frontend:
+npm.cmd run build
+```
+
+Os 27 testes automáticos usam banco e baralho simulados. Cobrem pontuação, pagamentos, turnos, cartas ocultas, entrada tardia, desconexão, cadastro/login via HTTP, hash, cookie, JWT e acesso por perfil. O build de produção do Next também passou.
+
+Também passou uma rodada com duas contas temporárias, MySQL da faculdade, Socket.IO real e a API real do baralho. Foram conferidos os registros e saldos; os dados temporários foram removidos. Para repetir: `npm.cmd run test:integracao` dentro de `backend` (cria e remove seus próprios registros de teste). A navegação visual em dois navegadores ainda deve ser conferida pelo grupo.
+
+O fluxo das mesas fica em memória em um único processo Node; o histórico fica no MySQL. Reiniciar o servidor encerra rodadas pendentes, sem restaurar turnos em andamento. Não execute múltiplas instâncias do backend para a mesma base. Saldos, resultados dos turnos e encerramento da rodada são gravados juntos numa transação MySQL, usando uma única conexão. Se o banco falhar, o pagamento é desfeito; o bloqueio da rodada impede liquidá-la duas vezes.
+
+## Problemas comuns
+
+- **Erro de conexão com banco:** confira as quatro variáveis `DB_*`, schema e disponibilidade do MySQL.
+- **Coluna/perfil ou status ausente:** confira a seção de migração acima.
+- **Login não permanece:** use o mesmo hostname (`localhost`) e confira CORS/`FRONT_URL`.
+- **Mesa sem cartas:** confira a conexão com a Deck of Cards API e o console do backend.
+- **`pull` recusado:** confira `git status`; salve suas alterações antes de atualizar.
+
+Credenciais que estavam no código antigo continuam no histórico do repositório. O responsável pelo banco deve trocar esses valores.

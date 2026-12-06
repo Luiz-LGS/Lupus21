@@ -7,7 +7,12 @@ let ctrl = new CadastroController();
 
 router.post("/", (req,res) => {
         // #swagger.tags = ['Usuario']
-        // #swagger.summary = ["Cadastrar Usuario"]
+        // #swagger.summary = "Cadastrar Usuario (area publica)"
+        /* #swagger.requestBody = {
+            required: true,
+            content: { "application/json": { schema: { type: "object",
+                properties: { nome: { type: "string", example: "Ana" }, email: { type: "string", example: "ana@email.com" }, senha: { type: "string", example: "123456" } } } } }
+        } */
 
         ctrl.cadastrar(req,res);
 

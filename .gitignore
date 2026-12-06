@@ -147,3 +147,8 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Copias locais dos anexos (nao publicar)
+.referencias/
+/Lupus21/
+.npm-cache/

@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ApiClient } from "@/utils/apiClient";
+import UsuarioContext from "../context/userContext";
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -18,10 +21,21 @@ export default function Login(){
 
     const [mostrarSenha, setMostrarSenha] = useState(false);
 
-    function entrar(e){
-        // Evita recarregar a página (e colocar a senha na URL).
-        // Falta ligar ao backend: POST http://localhost:5000/login com { email, senha }
+    const router = useRouter();
+    const { setUsuario } = useContext(UsuarioContext);
+    const [enviando, setEnviando] = useState(false);
+    async function entrar(e){
         e.preventDefault();
+        if (enviando) return;
+        const dados = new FormData(e.currentTarget);
+        setEnviando(true);
+        try {
+            const resposta = await ApiClient.post("/login", {email: dados.get("email"), senha: dados.get("senha")});
+            if (resposta) {
+                setUsuario(resposta.usuario);
+                router.replace("/salas");
+            }
+        } finally { setEnviando(false); }
     }
 
     return(
@@ -90,11 +104,12 @@ export default function Login(){
                         </div>
                     </div>
 
-                    <button type="submit" className={`btn btn-primary btn-block ${styles.submit}`}>
+                    <button type="submit" disabled={enviando} className={`btn btn-primary btn-block ${styles.submit}`}>
                         <FontAwesomeIcon icon={faRightToBracket} />
                         <span className="ml-2">Entrar</span>
                     </button>
 
+                    <Link href="/cadastro" className={styles.back}>Criar uma conta</Link>
                     <Link href="/" className={styles.back}>Voltar para o início</Link>
                 </form>
             </section>

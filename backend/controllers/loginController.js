@@ -1,5 +1,14 @@
 import AuthMiddleware from "../middlewares/authMiddleware.js";
 import UsuarioRepository from "../repositories/usuarioRepository.js";
+import config from "../utils/config.js";
+
+// Opcoes do cookie do JWT. httpOnly = o JavaScript do navegador nao consegue ler o token (mais seguro).
+const opcoesCookie = {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: config.producao,
+    path: "/"
+};
 
 export default class LoginController {
 
@@ -7,6 +16,12 @@ export default class LoginController {
 
     constructor(){
         this.#repo = new UsuarioRepository();
+    }
+
+    // [AULA] Igual ao loginController.cookie do professor: devolve o usuario do cookie.
+    // O frontend chama isso ao abrir o site para saber quem esta logado (Context API).
+    async cookie(req, res){
+        return res.status(200).json(req.usuario);
     }
 
     async validar(req, res){
@@ -23,8 +38,7 @@ export default class LoginController {
                 return res.status(400).json({msg: "Preencha o e-mail e a senha."});
             }
 
-            let emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-            if(email.length > 100 || !emailValido){
+            if(email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
                 return res.status(400).json({msg: "Informe um e-mail valido com ate 100 caracteres."});
             }
 
@@ -39,19 +53,21 @@ export default class LoginController {
             }
 
             let middleware = new AuthMiddleware();
-            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email, usuario.perfilId);
-            res.cookie("Lupus-21", token, {
-                httpOnly: true,
-                sameSite: "lax",
-                secure: process.env.NODE_ENV === "production",
-                maxAge: 10 * 60 * 60 * 1000,
-                path: "/"
-            });
+            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email, usuario.perfil.id);
+            // [CORRIGIDO] antes estava "res.cokkie" (erro de digitacao), agora e res.cookie
+            res.cookie(config.nomeCookie, token, { ...opcoesCookie, maxAge: 10 * 60 * 60 * 1000 });
+            // [AULA] devolve token + usuario (o frontend usa o usuario para o Context)
             return res.status(200).json({token: token, usuario: usuario});
         }
         catch(erro){
             console.error("Erro ao realizar login:", erro.code || erro.name);
             return res.status(500).json({msg: "Erro interno no servidor."});
         }
+    }
+
+    // [FEITO] Sair do sistema: apaga o cookie do JWT. Como o cookie e httpOnly, so o servidor consegue apagar.
+    async logout(req, res){
+        res.clearCookie(config.nomeCookie, opcoesCookie);
+        return res.status(200).json({msg: "Sessao encerrada."});
     }
 }

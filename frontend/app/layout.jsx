@@ -12,6 +12,9 @@ import "../public/template/css/sb-admin-2.min.css";
 import "./fontawesome";
 // O tema precisa vir DEPOIS do sb-admin-2 para conseguir sobrescrever as cores dele
 import "./lupus-theme.css";
+import "./jogo.css";
+import { UsuarioProvider } from "./context/userContext";
+import { Toaster } from "react-hot-toast";
 
 export const metadata = {
   title: "Lupus 21",
@@ -26,7 +29,7 @@ export default function RootLayout({ children }) {
         <script src="/template/js/bootstrap.bundle.min.js"></script>
       </head>
       <body className={`${geist.className}`}>
-        {children}
+        <UsuarioProvider><Toaster />{children}</UsuarioProvider>
       </body>
     </html>
   );

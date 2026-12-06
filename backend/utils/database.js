@@ -1,4 +1,25 @@
 import mysql from 'mysql2'
+import config from './config.js';
+
+// [CORRIGIDO] Antes, CADA "new Database()" criava um pool novo com 50 conexoes. Como cada
+// repository faz "new Database()", o servidor abria dezenas de pools e o MySQL da turma
+// responderia "Too many connections". Agora existe UM pool para o processo inteiro e todas
+// as instancias de Database reutilizam ele. A classe continua com os mesmos metodos da aula.
+// [CORRIGIDO] As credenciais vem do .env (utils/config.js), nao ficam mais no codigo.
+let pool = null;
+function obterPool() {
+    if (!pool) {
+        pool = mysql.createPool({
+            ...config.db,
+            idleTimeout: 30000,
+            connectionLimit: 10,
+            // [FEITO] Sem isso o mysql2 devolve DECIMAL como texto ("1000.00") e o saldo
+            // (par_saldo DECIMAL(10,2)) viraria string no meio das contas do jogo.
+            decimalNumbers: true
+        });
+    }
+    return pool;
+}
 
 export default class Database {
 
@@ -7,15 +28,23 @@ export default class Database {
     get conexao() { return this.#conexao;} set conexao(conexao) { this.#conexao = conexao; }
 
     constructor() {
+        this.#conexao = obterPool();
+    }
 
-        this.#conexao = mysql.createPool({
-            host: '132.226.245.178', //endereço do nosso banco de dados na nuvem
-            database: 'PFS2_10442519533', //a database de cada um de vocês possui a nomenclatura PFS2_(RA)
-            user: '10442519533', // usuario e senha de cada um de vocês é o RA
-            password: '10442519533',
-            idleTimeout: 30000,
-            connectionLimit: 50
-        });
+    // Uma transacao precisa usar a MESMA conexao do inicio ao fim.
+    async ExecutaTransacao(acao) {
+        const conexao = await this.#conexao.promise().getConnection();
+        try {
+            await conexao.beginTransaction();
+            const resultado = await acao(conexao);
+            await conexao.commit();
+            return resultado;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
+        }
     }
 
     ExecutaComando(sql, valores) {
@@ -54,6 +83,10 @@ export default class Database {
         })
     }
 
+    // OBS: estes tres metodos de transacao ja existiam no projeto do grupo, mas NAO sao usados
+    // no jogo: com um pool, cada query pode sair por uma conexao diferente, entao o START
+    // TRANSACTION e o COMMIT nao garantem estar na mesma conexao. Os updates do jogo foram
+    // escritos para serem atomicos sozinhos (ex.: "par_saldo = par_saldo + ?").
     AbreTransacao(){
         var cnn = this.#conexao;
         return new Promise(function(res, rej) {
@@ -76,8 +109,6 @@ export default class Database {
                     res(results);
             });
         })
-
-
     }
 
     Commit(){
@@ -90,9 +121,6 @@ export default class Database {
                     res(results);
             });
         })
-
     }
 
 }
-
-

@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from "react";
+import { ApiClient } from "@/utils/apiClient";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -10,13 +12,7 @@ import {
     faChevronRight
 } from "@fortawesome/free-solid-svg-icons";
 
-// VALORES DE EXEMPLO: trocar pelos dados reais quando o backend estiver ligado ao painel.
-const resumo = [
-    { titulo: "Usuários cadastrados", valor: 128, icone: faUserGroup },
-    { titulo: "Salas abertas", valor: 6, icone: faDoorOpen },
-    { titulo: "Rodadas hoje", valor: 342, icone: faDice },
-    { titulo: "Saldo em jogo", valor: 48250, icone: faCoins },
-];
+
 
 // Regras da mesa, conforme o README do projeto
 const regras = [
@@ -29,11 +25,21 @@ const regras = [
 ];
 
 const atalhos = [
-    { href: "/admin/usuarios", titulo: "Gerenciar usuários", icone: faUserGroup },
+    { href: "/admin/usuarios", titulo: "Ver usuários", icone: faUserGroup },
     { href: "/admin/salas", titulo: "Ver salas", icone: faDoorOpen },
 ];
 
 export default function Admin(){
+    const [usuarios, setUsuarios] = useState(null);
+    const [salas, setSalas] = useState(null);
+    useEffect(() => {
+        ApiClient.get('/usuario').then(r => setUsuarios(Array.isArray(r) ? r.length : null));
+        ApiClient.get('/sala').then(r => setSalas(Array.isArray(r) ? r.length : null));
+    }, []);
+    const resumo = [
+        { titulo: 'Usuários cadastrados', valor: usuarios, icone: faUserGroup },
+        { titulo: 'Minhas salas', valor: salas, icone: faDoorOpen }
+    ];
 
     return(
         <div>
@@ -53,7 +59,7 @@ export default function Admin(){
                             </div>
                             <div>
                                 <div className="lp-stat-label">{item.titulo}</div>
-                                <div className="lp-stat-value">{item.valor.toLocaleString("pt-BR")}</div>
+                                <div className="lp-stat-value">{item.valor === null ? "—" : item.valor.toLocaleString("pt-BR")}</div>
                             </div>
                         </div>
                     </div>

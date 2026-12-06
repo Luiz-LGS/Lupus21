@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import UsuarioContext from "../context/userContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faHouse,
@@ -25,6 +26,7 @@ const menu = [
 
 // Estrutura do SB Admin 2 (sidebar + topbar + conteúdo), agora com o estado da barra lateral em React.
 export default function AdminShell({ children }) {
+    const { usuario, sair } = useContext(UsuarioContext);
     const pathname = usePathname();
     const [recolhida, setRecolhida] = useState(false);
     const [mostrarTopo, setMostrarTopo] = useState(false);
@@ -115,7 +117,7 @@ export default function AdminShell({ children }) {
                                 <li className="nav-item dropdown no-arrow">
                                     <a className="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
                                         data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                        <span className="mr-2 d-none d-lg-inline small">Usuário</span>
+                                        <span className="mr-2 d-none d-lg-inline small">{usuario.nome}</span>
                                         <img className="img-profile rounded-circle"
                                             src="/img/user.jpg" alt="Foto do usuário" />
                                         <FontAwesomeIcon icon={faChevronDown} className="lp-caret ml-2" />
@@ -168,7 +170,7 @@ export default function AdminShell({ children }) {
                         <div className="modal-body">Clique em "Sair" para encerrar a sessão no sistema.</div>
                         <div className="modal-footer">
                             <button className="btn btn-secondary" type="button" data-dismiss="modal">Cancelar</button>
-                            <button className="btn btn-primary" >Sair</button>
+                            <button className="btn btn-primary" onClick={sair} data-dismiss="modal">Sair</button>
                         </div>
                     </div>
                 </div>

@@ -22,8 +22,9 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node swagger.js"
+    "start": "node swagger.js",
+    "test": "node --test",
+    "test:integracao": "node scripts/testar-integracao.mjs"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
@@ -32,7 +33,14 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
+    "socket.io": "^4.8.1",
     "swagger-autogen": "^2.23.7",
     "swagger-ui-express": "^5.0.1"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
   }
 }

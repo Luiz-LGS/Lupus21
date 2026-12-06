@@ -8,9 +8,12 @@ const router = express.Router();
 let ctrl = new UsuarioController();
 let auth = new AuthMiddleware();
 
-router.get("/", auth.validar, auth.validarAdmin, (req,res) => {
+// [CORRIGIDO] Antes usava auth.validar, que nao validava nada. Agora a listagem de TODOS os
+// usuarios so e permitida ao perfil Administrador (auth.validarAdmin).
+router.get("/", auth.validarAdmin, (req,res) => {
     // #swagger.tags = ['Usuario']
-    // #swagger.summary = ["Lista todos os usuários"]
+    // #swagger.summary = "Lista todos os usuarios (somente administrador)"
+    // #swagger.security = [{ "cookieAuth": [] }]
     ctrl.listar(req, res);
 });
 
