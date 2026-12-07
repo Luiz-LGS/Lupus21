@@ -56,7 +56,9 @@ export default class SalaRepository {
         let rows = await this.#banco.ExecutaComando(sql, [usuarioId]);
         let lista = [];
         for (let row of rows) {
-            lista.push(SalaEntity.toMap(row));
+            let sala = SalaEntity.toMap(row);
+            sala.qtdParticipantes = Number(row["qtd_participantes"]);
+            lista.push(sala);
         }
         return lista;
     }

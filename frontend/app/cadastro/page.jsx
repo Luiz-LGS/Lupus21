@@ -25,8 +25,15 @@ export default function Cadastro() {
             toast.error("Preencha nome, e-mail e senha!");
             return;
         }
-        if(senha.current.value.length < 6) {
-            toast.error("A senha deve ter pelo menos 6 caracteres!");
+        // E-mail: texto@dominio.algo, sem espacos
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.current.value.trim())) {
+            toast.error("Informe um e-mail válido (ex.: voce@email.com)!");
+            return;
+        }
+        // Senha: no minimo 8 caracteres, com pelo menos uma letra e um numero
+        let s = senha.current.value;
+        if(s.length < 8 || !/[A-Za-z]/.test(s) || !/[0-9]/.test(s)) {
+            toast.error("A senha deve ter no mínimo 8 caracteres, com letras e números!");
             return;
         }
         if(senha.current.value !== confirmar.current.value) {
@@ -57,7 +64,7 @@ export default function Cadastro() {
                 <input ref={email} type="email" placeholder="voce@email.com" maxLength={100} autoComplete="email" />
 
                 <label>Senha</label>
-                <input ref={senha} type="password" placeholder="mínimo 6 caracteres" autoComplete="new-password" />
+                <input ref={senha} type="password" placeholder="mínimo 8, com letras e números" maxLength={200} autoComplete="new-password" />
 
                 <label>Confirmar senha</label>
                 <input ref={confirmar} type="password" placeholder="repita a senha" autoComplete="new-password" />

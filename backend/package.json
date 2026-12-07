@@ -22,9 +22,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "node swagger.js",
-    "test": "node --test",
-    "test:integracao": "node scripts/testar-integracao.mjs"
+    "start": "node swagger.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

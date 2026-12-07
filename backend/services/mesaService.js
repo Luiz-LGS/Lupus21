@@ -18,7 +18,7 @@
 //
 // Como funciona sem depender de nada externo:
 //  - Banco, Deck API e envio de eventos entram pelo construtor (injecao de dependencia).
-//    Assim os testes (tests/mesa.test.js) rodam com banco/baralho falsos, sem internet.
+//    Assim a regra do jogo fica separada do banco e da internet.
 //  - O estado da mesa fica em MEMORIA (mapa de salas). O banco recebe tudo que acontece
 //    (rodada, apostas, cartas, turnos e saldo), mas o fluxo "de quem e a vez" e em memoria.
 //  - Todas as acoes de uma mesma sala passam por uma FILA (#serializar): dois jogadores

@@ -21,7 +21,7 @@ export default function NovaSala() {
         let sala = await ApiClient.post("/sala", { nome: nome.current.value.trim() });
         if (sala) {
             toast.success("Sala criada!");
-            router.replace(`/salas/${sala.id}`);   // vai para o lobby, onde aparece o codigo
+            router.replace(`/mesa/${sala.id}`);   // o jogo comeca ao entrar; o codigo aparece no topo da mesa
         }
     }
 

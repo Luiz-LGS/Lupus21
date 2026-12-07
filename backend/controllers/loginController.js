@@ -6,7 +6,7 @@ import config from "../utils/config.js";
 const opcoesCookie = {
     httpOnly: true,
     sameSite: "lax",
-    secure: config.producao,
+    secure: false,
     path: "/"
 };
 
@@ -53,7 +53,7 @@ export default class LoginController {
             }
 
             let middleware = new AuthMiddleware();
-            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email, usuario.perfil.id);
+            let token = middleware.gerarJWT(usuario.id, usuario.nome, usuario.email);
             // [CORRIGIDO] antes estava "res.cokkie" (erro de digitacao), agora e res.cookie
             res.cookie(config.nomeCookie, token, { ...opcoesCookie, maxAge: 10 * 60 * 60 * 1000 });
             // [AULA] devolve token + usuario (o frontend usa o usuario para o Context)

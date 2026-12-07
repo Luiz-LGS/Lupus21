@@ -1,7 +1,7 @@
 // =====================================================================
 // [FEITO] utils/regras21.js  (arquivo novo)
 // As REGRAS do 21 como funcoes puras (sem banco, sem internet, sem socket).
-// Por serem puras, sao faceis de testar: veja tests/regras21.test.js.
+// Por serem puras, nao dependem do banco nem da Deck API.
 //
 // Cada carta aqui e um objeto com a propriedade "valor":
 //   2..10 = valor da carta | Valete/Dama/Rei = 10 | Ás = 11 (pode virar 1)
@@ -21,10 +21,6 @@ export function somar(cartas) {
         ases--;
     }
     return total;
-}
-
-export function estourou(cartas) {
-    return somar(cartas) > 21;
 }
 
 // "Blackjack natural: exatamente 21 pontos com as duas cartas iniciais (Ás + carta de valor 10)"

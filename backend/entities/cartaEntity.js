@@ -17,15 +17,77 @@ export default class CartaEntity extends Entity{
     #participante;
     #rodada;
 
-    get id(){ return this.#id; } set id(value){ this.#id = value; }
-    get codigo(){ return this.#codigo; } set codigo(value){ this.#codigo = value; }
-    get imagem(){ return this.#imagem; } set imagem(value){ this.#imagem = value; }
-    get ordem(){ return this.#ordem; } set ordem(value){ this.#ordem = value; }
-    get visivel(){ return this.#visivel; } set visivel(value){ this.#visivel = value; }
-    get valor(){ return this.#valor; } set valor(value){ this.#valor = value; }
-    get naipe(){ return this.#naipe; } set naipe(value){ this.#naipe = value; }
-    get participante(){ return this.#participante; } set participante(value){ this.#participante = value; }
-    get rodada(){ return this.#rodada; } set rodada(value){ this.#rodada = value; }
+    get id(){
+        return this.#id;
+    }
+
+    set id(value){
+        this.#id = value;
+    }
+
+    get codigo(){
+        return this.#codigo;
+    }
+
+    set codigo(value){
+        this.#codigo = value;
+    }
+
+    get imagem(){
+        return this.#imagem;
+    }
+
+    set imagem(value){
+        this.#imagem = value;
+    }
+
+    get ordem(){
+        return this.#ordem;
+    }
+
+    set ordem(value){
+        this.#ordem = value;
+    }
+
+    get visivel(){
+        return this.#visivel;
+    }
+
+    set visivel(value){
+        this.#visivel = value;
+    }
+
+    get valor(){
+        return this.#valor;
+    }
+
+    set valor(value){
+        this.#valor = value;
+    }
+
+    get naipe(){
+        return this.#naipe;
+    }
+
+    set naipe(value){
+        this.#naipe = value;
+    }
+
+    get participante(){
+        return this.#participante;
+    }
+
+    set participante(value){
+        this.#participante = value;
+    }
+
+    get rodada(){
+        return this.#rodada;
+    }
+
+    set rodada(value){
+        this.#rodada = value;
+    }
 
     constructor(id, codigo, imagem, ordem, visivel, valor, naipe, participante, rodada){
         super();
@@ -40,7 +102,7 @@ export default class CartaEntity extends Entity{
         this.#rodada = rodada;
     }
 
-    static toMap(row){
+    static toMap(row) {
         return new CartaEntity(row["car_id"],
             row["car_codigo"],
             row["car_imagem"],
@@ -48,9 +110,9 @@ export default class CartaEntity extends Entity{
             row["car_visivel"],
             row["car_valor"],
             row["car_naipe"],
-            row["par_id"] ? new ParticipanteEntity(row["par_id"]) : null,
+            new ParticipanteEntity(row["par_id"]),
             new RodadaEntity(row["rod_id"])
-        )
+        );
     }
 
 }

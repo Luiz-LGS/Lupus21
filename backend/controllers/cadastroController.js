@@ -18,10 +18,11 @@ export default class CadastroController {
             nome = nome.trim();
             email = email.trim().toLowerCase();
             if (!nome || nome.length > 100 || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                return res.status(400).json({ msg: 'Informe um nome e um e-mail validos, com ate 100 caracteres.' });
+                return res.status(400).json({ msg: 'Informe um nome e um e-mail valido (ex.: voce@email.com), com ate 100 caracteres.' });
             }
-            if (!senha.trim() || senha.length < 6 || senha.length > 200) {
-                return res.status(400).json({ msg: 'A senha deve ter entre 6 e 200 caracteres.' });
+            // Senha: de 8 a 200 caracteres, com pelo menos uma letra e um numero
+            if (senha.length < 8 || senha.length > 200 || !/[A-Za-z]/.test(senha) || !/[0-9]/.test(senha)) {
+                return res.status(400).json({ msg: 'A senha deve ter no minimo 8 caracteres, com letras e numeros.' });
             }
             if (await this.#repo.obterPorEmail(email)) {
                 return res.status(409).json({ msg: 'Este e-mail ja esta cadastrado.' });

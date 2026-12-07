@@ -19,7 +19,7 @@ export default function Home() {
           priority
         />
         <h1 className={styles.title}>LUPUS<span>21</span></h1>
-        <p className={styles.tagline}>Blackjack multiplayer da FIPP. Crie sua conta, convide amigos para uma sala e jogue 21 contra o dealer.</p>
+        <p className={styles.tagline}>Plataforma FIPP21: Blackjack multiplayer da FIPP. Crie sua conta, convide amigos para uma sala e jogue 21 contra o dealer.</p>
 
         <div className={styles.actions}>
           <Link href="/login" className="btn btn-primary btn-lg">
@@ -30,6 +30,7 @@ export default function Home() {
             <FontAwesomeIcon icon={faUserShield} />
             <span className="ml-2">Criar conta</span>
           </Link>
+          <Link href="/sobre" className="btn btn-outline-light btn-lg">Sobre</Link>
           <Link href="/regras" className="btn btn-outline-light btn-lg">Regras</Link>
         </div>
       </div>

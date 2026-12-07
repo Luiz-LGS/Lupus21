@@ -20,13 +20,13 @@ export class ApiClient {
             try { dados = await response.json(); } catch { /* HTTP 204 */ }
             if (response.ok) return dados ?? { ok: true };
             if (!(response.status === 401 && endpoint === '/login/cookie')) {
-                toast.error(dados?.msg || 'Nao foi possivel concluir a requisicao.');
+                toast.error(dados?.msg || 'Não foi possível concluir a requisição.');
             }
-            if (response.status === 401 && /^\/(salas|mesa|admin)(\/|$)/.test(window.location.pathname)) {
+            if (response.status === 401 && /^\/(salas|mesa)(\/|$)/.test(window.location.pathname)) {
                 window.location.assign('/login');
             }
         } catch {
-            toast.error('Nao foi possivel conectar ao servidor. Confira se o backend esta ligado.');
+            toast.error('Não foi possível conectar ao servidor. Confira se o backend está ligado.');
         }
     }
 }

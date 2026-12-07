@@ -68,7 +68,7 @@ export default function Lobby() {
                         <button className="btn btn-sm" onClick={copiar}>Copiar código</button>
                     </div>
                     <p className="tag" style={{ marginTop: 18 }}>
-                        {sala.qtdParticipantes}/{sala.maxJogadores} jogadores. O jogo começa quando alguém abre a mesa.
+                        {sala.qtdParticipantes}/{sala.maxJogadores} jogadores. 
                     </p>
                     <div className="row row-centro" style={{ marginTop: 14 }}>
                         <Link href={`/mesa/${sala.id}`} className="btn btn-g btn-lg">Ir para a mesa ♠</Link>
@@ -81,7 +81,7 @@ export default function Lobby() {
                     <div className="lista-jog">
                         {sala.participantes.map(p => (
                             <div key={p.id} className="item">
-                                <span>{p.nome}{p.usuarioId === usuario.id ? " (você)" : ""}{p.usuarioId === sala.donoId ? " 👑" : ""}</span>
+                                <span>{p.usuario.nome}{p.usuario.id === usuario.id ? " (você)" : ""}{p.usuario.id === sala.usuario.id ? " 👑" : ""}</span>
                                 <span className="tag">saldo {p.saldo}</span>
                             </div>
                         ))}

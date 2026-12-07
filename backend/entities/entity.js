@@ -1,26 +1,16 @@
-// [AULA] Classe base de todas as entidades (igual ao entities/entity.js do professor).
-// [CORRIGIDO] O toJSON antigo copiava tambem "constructor" e "toJSON" (funcoes) para o JSON.
-// Agora so copiamos getters, e valores que sao funcao sao ignorados.
-export default class Entity{
+export default class Entity {
 
-    constructor(){
+    constructor() {
 
     }
 
-    toJSON(){
-
-        let props = Object.getOwnPropertyNames(Object.getPrototypeOf(this));
-
+    toJSON() {
+        let props = Object.getOwnPropertyNames(Object.getPrototypeOf(this))
         let json = {};
-
-        for(let prop of props){
-            if(prop === "constructor" || prop === "toJSON") continue;
-            let valor = this[prop];
-            if(typeof valor === "function") continue;
-            json[prop] = valor;
+        //popular objeto com as propriedades do objeto que herda a entity
+        for(let prop of props) {
+            json[prop] = this[prop]
         }
-
         return json;
     }
-
 }

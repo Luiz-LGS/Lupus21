@@ -21,6 +21,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
           }
         },
         "security": [
@@ -64,7 +67,7 @@
                   },
                   "senha": {
                     "type": "string",
-                    "example": "123456"
+                    "example": "senha123"
                   }
                 }
               }
@@ -85,34 +88,6 @@
             "description": "OK"
           }
         }
-      }
-    },
-    "/usuario/": {
-      "get": {
-        "tags": [
-          "Usuario"
-        ],
-        "summary": "Lista todos os usuarios (somente administrador)",
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ]
       }
     },
     "/cadastrar/": {
@@ -153,7 +128,7 @@
                   },
                   "senha": {
                     "type": "string",
-                    "example": "123456"
+                    "example": "senha123"
                   }
                 }
               }
@@ -173,6 +148,9 @@
           "200": {
             "description": "OK"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -190,8 +168,8 @@
         "summary": "Cria uma nova sala (o criador entra como participante com saldo 1000)",
         "description": "",
         "responses": {
-          "default": {
-            "description": ""
+          "401": {
+            "description": "Unauthorized"
           }
         },
         "security": [
@@ -230,6 +208,9 @@
           },
           "400": {
             "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "404": {
             "description": "Not Found"
@@ -288,6 +269,9 @@
           "400": {
             "description": "Bad Request"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Forbidden"
           },
@@ -328,6 +312,9 @@
           },
           "400": {
             "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "404": {
             "description": "Not Found"

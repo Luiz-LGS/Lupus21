@@ -1,7 +1,7 @@
 'use client'
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { criarSocket } from "@/utils/socket";
@@ -26,6 +26,7 @@ const FICHAS = [10, 25, 50, 100];
 export default function Mesa() {
 
     const { id } = useParams();
+    const router = useRouter();
     const { usuario } = useContext(UsuarioContext);
 
     const [estado, setEstado] = useState(null);
@@ -51,6 +52,7 @@ export default function Mesa() {
                     receber(resp.dados);
                 } else {
                     toast.error(resp?.msg || "Não foi possível abrir a mesa.");
+                    router.replace("/salas");
                 }
             });
         });
@@ -59,6 +61,12 @@ export default function Mesa() {
 
         // A cada mudanca na mesa o servidor manda a foto completa.
         socket.on("mesa:estado", receber);
+
+        // O servidor tira da mesa quem nao participa mais da sala (ex.: saiu por outra aba).
+        socket.on("mesa:expulso", (dados) => {
+            toast.error(dados?.msg || "Você não participa mais desta sala.");
+            router.replace("/salas");
+        });
 
         return () => {
             socket.off();
@@ -131,7 +139,7 @@ export default function Mesa() {
     };
 
     function mensagem() {
-        if (eu?.aguardaProxima) return "Voce entrou durante uma rodada. Aguarde a proxima.";
+        if (eu?.aguardaProxima) return "Você entrou durante uma rodada. Aguarde a próxima.";
         switch (estado.fase) {
             case "aguardando":
                 return "Aguardando jogadores com saldo maior que " + estado.limites.saldoMinimo + "…";
@@ -211,8 +219,10 @@ export default function Mesa() {
                                 {a.cartas.length > 0 && <div className="info">{a.pontos} pontos</div>}
                                 {a.resultado && <span className={`selo ${a.resultado}`}>{textoSelo[a.resultado]} {a.variacao > 0 ? `+${a.variacao}` : a.variacao}</span>}
                                 {!a.resultado && a.status === "parou" && <span className="selo">Parou</span>}
-                                {!a.naRodada && !a.saiu && !a.elegivel && <span className="selo perdeu">Sem saldo</span>}
-                                {!a.naRodada && !a.saiu && a.elegivel && (a.aguardaProxima || estado.fase !== "apostando") && <span className="selo">Na próxima</span>}
+                                {/* fechou a aba: continua na sala, mas nao esta na mesa */}
+                                {!a.naRodada && !a.saiu && !a.online && <span className="selo">Offline</span>}
+                                {!a.naRodada && !a.saiu && a.online && !a.elegivel && <span className="selo perdeu">Sem saldo</span>}
+                                {!a.naRodada && !a.saiu && a.online && a.elegivel && (a.aguardaProxima || estado.fase !== "apostando") && <span className="selo">Na próxima</span>}
                             </div>
                         ))}
                     </div>

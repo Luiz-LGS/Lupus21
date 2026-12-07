@@ -28,7 +28,7 @@ export default function Salas() {
 
     async function entrarPorCodigo(e) {
         e.preventDefault();
-        let cod = codigo.current.value.trim().toUpperCase();
+        let cod = codigo.current.value.trim();
         if (!cod) {
             toast.error("Digite o código da sala!");
             return;
@@ -36,7 +36,7 @@ export default function Salas() {
         let sala = await ApiClient.post("/sala/entrar", { codigo: cod });
         if (sala) {
             toast.success(`Você entrou em "${sala.nome}"!`);
-            router.push(`/salas/${sala.id}`);
+            router.push(`/mesa/${sala.id}`);   // o jogo comeca ao entrar na sala
         }
     }
 
@@ -62,7 +62,7 @@ export default function Salas() {
                 <h3>Entrar com um código</h3>
                 <p className="tag">Peça o código para quem criou a sala.</p>
                 <div className="row" style={{ marginTop: 12 }}>
-                    <input ref={codigo} placeholder="Ex.: 1" maxLength={10} style={{ textTransform: "uppercase", flex: 1, minWidth: 180 }} />
+                    <input ref={codigo} placeholder="Ex.: 1" maxLength={10} inputMode="numeric" style={{ flex: 1, minWidth: 180 }} />
                     <button type="submit" className="btn btn-p">Entrar na sala</button>
                 </div>
             </form>

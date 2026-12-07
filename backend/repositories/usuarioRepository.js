@@ -14,7 +14,8 @@ export default class UsuarioRepository {
 
     async listar(){
 
-        let sql = "select * from tb_usuario";
+        //nao busca a senha: assim ela nunca aparece nas respostas da API
+        let sql = "select usu_id, usu_nome, usu_email from tb_usuario";
 
         let rows = await this.#banco.ExecutaComando(sql);
 
@@ -31,9 +32,7 @@ export default class UsuarioRepository {
     }
 
     async cadastrar(entidade){
-        // per_id nao e informado: o banco aplica DEFAULT 1 (usuario comum). O cadastro publico
-        // NAO pode escolher o perfil Administrador (regra do sql/adicionar-perfil.sql).
-        let sql = "insert into tb_usuario (usu_nome, usu_email, usu_senha, per_id) values (?,?,?,1)";
+        let sql = "insert into tb_usuario (usu_nome, usu_email, usu_senha) values (?,?,?)";
 
         let valores = [entidade.nome, entidade.email, entidade.senha];
 
@@ -59,8 +58,9 @@ export default class UsuarioRepository {
         if (!usuario.senha.startsWith('scrypt:')) {
             let hash = await gerarHash(senha);
             await this.#banco.ExecutaComandoNonQuery('update tb_usuario set usu_senha = ? where usu_id = ?', [hash, usuario.id]);
-            usuario.senha = hash;
         }
+        //senha conferida: tira ela do objeto para nao ir na resposta do login
+        usuario.senha = undefined;
         return usuario;
 
     }
@@ -72,7 +72,8 @@ export default class UsuarioRepository {
 
     async obterPorId(id){
 
-        let sql = "select * from tb_usuario where usu_id = ?";
+        //nao busca a senha (o usuario do token vai para req.usuario e para /login/cookie)
+        let sql = "select usu_id, usu_nome, usu_email from tb_usuario where usu_id = ?";
 
         let valores = [id];
 

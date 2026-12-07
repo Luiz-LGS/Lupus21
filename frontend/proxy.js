@@ -6,7 +6,7 @@ import { NextResponse } from "next/server"
 // existir o cookie do JWT, manda o visitante para o /login.
 //
 // [FEITO] Adaptado para o Lupus21: o cookie se chama "Lupus-21" e as rotas protegidas sao
-// as da area restrita (/salas, /mesa e /admin). Paginas publicas (/, /login, /cadastro,
+// as da area restrita (/salas e /mesa). Paginas publicas (/, /login, /cadastro,
 // /regras) nao estao no matcher, entao qualquer pessoa pode abrir.
 //
 // OBS: aqui so verificamos se o cookie EXISTE. Quem valida de verdade a assinatura do token
@@ -21,5 +21,5 @@ export function proxy(request) {
 }
 
 export const config = {
-    matcher: ["/salas/:path*", "/mesa/:path*", "/admin/:path*"]
+    matcher: ["/salas/:path*", "/mesa/:path*"]
 }

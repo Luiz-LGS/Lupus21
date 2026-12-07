@@ -11,7 +11,7 @@ import Carregando from "../components/Carregando";
 //      ANTES de a pagina carregar;
 //   2) este layout confirma de verdade com o backend (o Context chama GET /login/cookie):
 //      se o cookie existir mas estiver expirado/invalido, o usuario volta para o login.
-// Todas as paginas dentro da pasta (restrita) - salas, mesa e admin - passam por aqui.
+// Todas as paginas dentro da pasta (restrita) - salas e mesa - passam por aqui.
 // O nome entre parenteses e um "route group": organiza o codigo sem aparecer na URL.
 export default function LayoutRestrita({ children }) {
 
