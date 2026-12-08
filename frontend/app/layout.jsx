@@ -17,8 +17,11 @@ import { UsuarioProvider } from "./context/userContext";
 import { Toaster } from "react-hot-toast";
 
 export const metadata = {
-  title: "Lupus 21",
+  title: "Lupus 21 | Plataforma de BlackJack",
   description: "Jogo de Cassino, teste a sua sorte!",
+  icons: {
+    icon: "/img/logo.png",
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -27,6 +30,7 @@ export default function RootLayout({ children }) {
       <head>
         <script src="/template/js/jquery.min.js" ></script>
         <script src="/template/js/bootstrap.bundle.min.js"></script>
+        <link rel="shortcut icon" href="/logo.png" type="image/x-icon" />
       </head>
       <body className={`${geist.className}`}>
         <UsuarioProvider><Toaster />{children}</UsuarioProvider>
