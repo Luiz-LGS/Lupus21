@@ -197,6 +197,7 @@ hr {
 
 .btn-outline-light {
   border-color: var(--lp-border);
+  background-color: #262631a9;
   color: var(--lp-text);
 }
 
