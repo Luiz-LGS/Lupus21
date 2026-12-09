@@ -34,7 +34,16 @@ export default function Mesa() {
     const [aposta, setAposta] = useState(0);          // valor que o jogador esta montando com as fichas
     const [restante, setRestante] = useState(null);   // segundos que faltam na fase atual
     const socketRef = useRef(null);
+    const logRef = useRef(null);
     const recebidoEm = useRef(0);                     // quando a ultima foto chegou (relogio local)
+
+    // Acompanha a ultima acao rolando somente o historico, sem mover a pagina.
+    // O id muda mesmo quando a lista atinge o limite de mensagens.
+    const ultimaAcaoId = estado?.log?.at(-1)?.id;
+    useEffect(() => {
+        const log = logRef.current;
+        if (log) log.scrollTop = log.scrollHeight;
+    }, [ultimaAcaoId]);
 
     // ---------------------------------------------------------------
     // Conexao WebSocket: abre ao entrar na pagina e fecha ao sair dela.
@@ -257,7 +266,7 @@ export default function Mesa() {
                 {/* ---- LOG DA MESA ---- */}
                 <div className="card">
                     <h3>Acontecendo na mesa</h3>
-                    <div className="log">
+                    <div className="log" ref={logRef}>
                         {estado.log.map(l => <div key={l.id}>{l.texto}</div>)}
                     </div>
                 </div>

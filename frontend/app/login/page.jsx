@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/utils/apiClient";
 import UsuarioContext from "../context/userContext";
@@ -22,8 +22,13 @@ export default function Login(){
     const [mostrarSenha, setMostrarSenha] = useState(false);
 
     const router = useRouter();
-    const { setUsuario } = useContext(UsuarioContext);
+    const { usuario, carregando, setUsuario } = useContext(UsuarioContext);
     const [enviando, setEnviando] = useState(false);
+
+    // Uma sessao ativa dispensa preencher o formulario de login novamente.
+    useEffect(() => {
+        if (!carregando && usuario) router.replace("/salas");
+    }, [usuario, carregando, router]);
     async function entrar(e){
         e.preventDefault();
         if (enviando) return;
@@ -36,6 +41,10 @@ export default function Login(){
                 router.replace("/salas");
             }
         } finally { setEnviando(false); }
+    }
+
+    if (carregando || usuario) {
+        return <main className={styles.page}><p role="status">{carregando ? "Verificando sessão..." : "Abrindo suas salas..."}</p></main>;
     }
 
     return(

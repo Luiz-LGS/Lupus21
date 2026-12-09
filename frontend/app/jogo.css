@@ -201,7 +201,7 @@
 .jogo-area .cronometro.urgente { color: var(--red); border-color: var(--red); }
 .jogo-area .fase-badge { padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #34f59a1f; color: var(--ac); border: 1px solid #34f59a55; }
 .jogo-area .aviso-conexao { background: #ff4d6d1f; border: 1px solid #ff4d6d66; color: #ffb3c0; padding: 10px 16px; border-radius: 14px; margin-bottom: 14px; text-align: center; }
-.jogo-area .log { max-height: 240px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+.jogo-area .log { max-height: 240px; overflow-y: auto; overflow-anchor: none; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
 .jogo-area .log div { color: var(--mut); padding-left: 10px; border-left: 2px solid #34f59a55; }
 .jogo-area .log div:last-child { color: var(--fg); }
 
